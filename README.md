@@ -2,7 +2,7 @@
 
 The SA Field Generated Tools Portal is a local web app for browsing, uploading, reviewing, and giving feedback on field-generated tools. It is a single-page interface served by a Node.js backend, with MongoDB as the store for tools, review items, and feedback.
 
-Open the app at `http://127.0.0.1:3000/` after the server is running.
+Open the app at `http://127.0.0.1:3000/` after the server is running. The first screen is a sign-in page. Create a profile with a name, email, and password, then sign in. The header shows that profile. Profiles are stored in the `users` collection, and passwords are hashed. Catalog changes require a signed-in session.
 
 ## What it does
 
@@ -50,6 +50,7 @@ npm install
 MONGODB_URI=mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/?retryWrites=true&w=majority
 MONGODB_DB=sa_field_tools
 PORT=3000
+SESSION_SECRET=replace-with-a-long-random-string
 ```
 
 `MONGODB_URI` is the connection string. `MONGODB_DB` is the database name. If `MONGODB_DB` is empty, the server uses `sa_field_tools`. `PORT` is optional and defaults to `3000`.

@@ -1,6 +1,10 @@
 const path = require('path');
 const express = require('express');
 const dotenv = require('dotenv');
+const session = require('express-session');
+const passport = require('passport');
+const LocalStrategy = require('passport-local').Strategy;
+const bcrypt = require('bcryptjs');
 const { MongoClient } = require('mongodb');
 
 dotenv.config({ path: process.env.PORTAL_ENV_FILE || path.join(__dirname, '.env') });
@@ -8,11 +12,20 @@ dotenv.config({ path: process.env.PORTAL_ENV_FILE || path.join(__dirname, '.env'
 const PORT = Number(process.env.PORT) || 3000;
 const MONGODB_URI = String(process.env.MONGODB_URI || '').trim();
 const MONGODB_DB = String(process.env.MONGODB_DB || '').trim() || 'sa_field_tools';
+const SESSION_SECRET = String(process.env.SESSION_SECRET || '').trim() || 'sa-field-tools-local-session';
 const publicDir = path.join(__dirname, 'public');
 const pageFile = path.join(publicDir, 'index.html');
 
 const app = express();
 app.use(express.json({ limit: '2mb' }));
+app.use(session({
+  secret: SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: { httpOnly: true, sameSite: 'lax', maxAge: 7 * 24 * 60 * 60 * 1000 },
+}));
+app.use(passport.initialize());
+app.use(passport.session());
 
 let db = null;
 let mongoStatus = 'not_specified';
@@ -40,6 +53,43 @@ function withoutMongoId(document) {
   return record;
 }
 
+function publicProfile(user) {
+  if (!user) return null;
+  return { id: user.id, name: user.name, email: user.email, role: user.role || 'user' };
+}
+
+function requireUser(request, response, next) {
+  if (request.isAuthenticated && request.isAuthenticated()) {
+    next();
+    return;
+  }
+  response.status(401).json({ error: 'Sign in to continue.' });
+}
+
+passport.use(new LocalStrategy({ usernameField: 'email', passwordField: 'password' }, async (email, password, done) => {
+  try {
+    if (!db) return done(null, false, { message: 'MongoDB is not connected.' });
+    const user = await db.collection('users').findOne({ email: String(email || '').trim().toLowerCase() });
+    if (!user) return done(null, false, { message: 'Email or password is incorrect.' });
+    const match = await bcrypt.compare(String(password || ''), user.passwordHash || '');
+    if (!match) return done(null, false, { message: 'Email or password is incorrect.' });
+    return done(null, user);
+  } catch (error) {
+    return done(error);
+  }
+}));
+
+passport.serializeUser((user, done) => done(null, user.id));
+passport.deserializeUser(async (id, done) => {
+  try {
+    if (!db) return done(null, false);
+    const user = await db.collection('users').findOne({ id }, { projection: { passwordHash: 0 } });
+    done(null, user || false);
+  } catch (error) {
+    done(error);
+  }
+});
+
 app.get('/api/health', (request, response) => {
   response.json({
     ok: true,
@@ -53,7 +103,72 @@ app.get('/api/health', (request, response) => {
   });
 });
 
-app.get('/api/catalog', requireDb, async (request, response, next) => {
+app.get('/api/me', (request, response) => {
+  response.json({ user: request.isAuthenticated() ? publicProfile(request.user) : null });
+});
+
+app.post('/api/register', requireDb, async (request, response, next) => {
+  try {
+    const name = String(request.body && request.body.name || '').trim();
+    const email = String(request.body && request.body.email || '').trim().toLowerCase();
+    const password = String(request.body && request.body.password || '');
+    if (name.length < 2 || name.length > 80) {
+      response.status(400).json({ error: 'Enter a name between 2 and 80 characters.' });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      response.status(400).json({ error: 'Enter a valid email address.' });
+      return;
+    }
+    if (password.length < 8) {
+      response.status(400).json({ error: 'Use a password of at least 8 characters.' });
+      return;
+    }
+    const existing = await db.collection('users').findOne({ email });
+    if (existing) {
+      response.status(409).json({ error: 'An account with that email already exists. Sign in instead.' });
+      return;
+    }
+    const user = {
+      id: `user-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      name,
+      email,
+      passwordHash: await bcrypt.hash(password, 10),
+      role: 'user',
+      createdAt: new Date().toISOString(),
+    };
+    await db.collection('users').insertOne(user);
+    request.login(user, error => {
+      if (error) return next(error);
+      response.status(201).json({ user: publicProfile(user) });
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/login', (request, response, next) => {
+  passport.authenticate('local', (error, user, info) => {
+    if (error) return next(error);
+    if (!user) {
+      response.status(401).json({ error: info && info.message || 'Email or password is incorrect.' });
+      return;
+    }
+    request.login(user, loginError => {
+      if (loginError) return next(loginError);
+      response.json({ user: publicProfile(user) });
+    });
+  })(request, response, next);
+});
+
+app.post('/api/logout', (request, response, next) => {
+  request.logout(error => {
+    if (error) return next(error);
+    request.session.destroy(() => response.json({ ok: true }));
+  });
+});
+
+app.get('/api/catalog', requireDb, requireUser, async (request, response, next) => {
   try {
     const [tools, reviews, feedback] = await Promise.all([
       db.collection('tools').find({}, { projection: { _id: 0 } }).toArray(),
@@ -66,7 +181,7 @@ app.get('/api/catalog', requireDb, async (request, response, next) => {
   }
 });
 
-app.post('/api/tools', requireDb, async (request, response, next) => {
+app.post('/api/tools', requireDb, requireUser, async (request, response, next) => {
   try {
     const tool = request.body || {};
     const id = cleanId(tool.id);
@@ -83,7 +198,7 @@ app.post('/api/tools', requireDb, async (request, response, next) => {
   }
 });
 
-app.delete('/api/tools', requireDb, async (request, response, next) => {
+app.delete('/api/tools', requireDb, requireUser, async (request, response, next) => {
   try {
     const ids = Array.isArray(request.body && request.body.ids)
       ? request.body.ids.map(cleanId).filter(Boolean)
@@ -99,7 +214,7 @@ app.delete('/api/tools', requireDb, async (request, response, next) => {
   }
 });
 
-app.put('/api/reviews/:id', requireDb, async (request, response, next) => {
+app.put('/api/reviews/:id', requireDb, requireUser, async (request, response, next) => {
   try {
     const id = cleanId(request.params.id);
     const review = request.body || {};
@@ -116,7 +231,7 @@ app.put('/api/reviews/:id', requireDb, async (request, response, next) => {
   }
 });
 
-app.post('/api/feedback', requireDb, async (request, response, next) => {
+app.post('/api/feedback', requireDb, requireUser, async (request, response, next) => {
   try {
     const item = request.body || {};
     const id = cleanId(item.id);
@@ -164,6 +279,8 @@ async function connectMongo() {
     db.collection('reviews').createIndex({ id: 1 }, { unique: true }),
     db.collection('feedback').createIndex({ id: 1 }, { unique: true }),
     db.collection('feedback').createIndex({ toolId: 1 }),
+    db.collection('users').createIndex({ id: 1 }, { unique: true }),
+    db.collection('users').createIndex({ email: 1 }, { unique: true }),
   ]);
   mongoStatus = 'connected';
   mongoError = '';

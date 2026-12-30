@@ -687,6 +687,21 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .nav { display: flex; align-items: center; gap: 19px; color: var(--muted); font-size: 14px; }
 .nav .selected { color: var(--white); font-weight: 700; }
 .user { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.user-name { color: var(--white); }
+.logout-button { border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); padding: 4px 10px; }
+.logout-button:hover { color: var(--white); border-color: var(--green); }
+.login-screen { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; background: rgba(0, 30, 43, .94); }
+.login-screen[hidden] { display: none; }
+.login-card { width: min(440px, 100%); padding: 28px 26px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--ink-2); }
+.login-card h2 { margin: 8px 0 6px; color: var(--white); font-family: var(--display); font-size: 32px; font-weight: 500; }
+.login-card p { margin: 0 0 18px; color: var(--muted); }
+.login-card label { display: block; margin: 12px 0 6px; color: var(--muted); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+.login-card input { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--ink); color: var(--white); padding: 10px 12px; }
+.login-actions { display: flex; gap: 10px; margin-top: 18px; }
+.login-actions button { border: 0; border-radius: 999px; padding: 10px 16px; font-weight: 700; }
+.login-actions .primary { background: var(--green); color: var(--ink); }
+.login-actions .secondary { background: transparent; color: var(--white); border: 1px solid var(--line); }
+.login-message { min-height: 1.4em; margin: 12px 0 0; color: var(--yellow); }
 .avatar { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 50%; background: var(--green); color: var(--ink); font-size: 13px; font-weight: 700; }
 .modebar { display: flex; align-items: center; gap: 10px; justify-content: flex-end; padding: 13px 0 16px; }
 .mode-label, .eyebrow, .mono, .badge, .category, .stat-label, .table th, .field label, .file-name, 
@@ -1137,11 +1152,29 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
 </style>
 <meta name="glean-provenance" content="{&quot;generation_id&quot;:&quot;a8424f7071b74d668a79b98eed4139b4.1&quot;,&quot;generated_at&quot;:&quot;2026-12-30T15:43:41Z&quot;,&quot;model&quot;:&quot;Glean Assistant 578.121&quot;}"></head>
 <body>
+<div class="login-screen" id="login-screen" hidden="">
+  <form class="login-card" id="login-form">
+    <p class="eyebrow">SA Field Generated Tools Portal</p>
+    <h2 id="login-heading">Sign In</h2>
+    <p id="login-copy">Use your profile to open the portal.</p>
+    <label for="login-name">Name</label>
+    <input id="login-name" name="name" type="text" autocomplete="name" maxlength="80">
+    <label for="login-email">Email</label>
+    <input id="login-email" name="email" type="email" autocomplete="username" required="">
+    <label for="login-password">Password</label>
+    <input id="login-password" name="password" type="password" autocomplete="current-password" required="" minlength="8">
+    <div class="login-actions">
+      <button class="primary" type="submit" id="login-submit">Sign In</button>
+      <button class="secondary" type="button" id="login-switch">Create A Profile</button>
+    </div>
+    <p class="login-message" id="login-message" role="status"></p>
+  </form>
+</div>
 <main class="shell" data-glean-id="field-toolkit-preview">
   <header class="topbar" data-glean-id="app-navigation">
     <div class="brand" data-glean-edit-id="t-d31ea673"><span class="leaf" aria-hidden="true"></span><span>SA Field Generated Tools Portal</span></div>
     
-    <div class="user" data-glean-edit-id="t-91c80b09"><span class="avatar">TS</span><span>Tim Sandy and Tom Cordova-Caddes</span></div>
+    <div class="user" data-glean-edit-id="t-91c80b09"><span class="avatar" id="profile-initials">?</span><span class="user-name" id="profile-name">Sign in</span><button class="logout-button" type="button" id="logout-button" hidden="">Sign Out</button></div>
   </header>
   <p class="db-banner" id="db-banner" role="status" aria-live="polite" hidden=""></p>
   <div class="modebar" data-glean-id="view-toggle"><span class="mode-label" data-glean-edit-id="t-98799d1a">Preview View</span><div class="mode-switch" role="group" aria-label="Switch between user and admin preview"><button type="button" data-mode="user" aria-pressed="false">User</button><button type="button" data-mode="admin" aria-pressed="true">Admin</button></div></div>

@@ -1345,9 +1345,67 @@ function renderFeedbackQueue(){const all=readFeedback(),toolSelect=document.getE
 async function submitFeedback(){const tool=tools.find(candidate=>candidate.id===activeToolDetailsId);if(!tool)return;const value=id=>document.getElementById(id).value.trim(),type=value('feedback-type'),comment=value('feedback-comment'),name=value('feedback-name'),message=document.getElementById('feedback-message');if(!type||!comment||!name){message.textContent='Choose A Feedback Type, Then Enter A Comment And Your Name.';return;}const list=readFeedback();const item={id:`fb-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,toolId:tool.id,toolTitle:tool.title,type,comment:comment.slice(0,1000),rating:Number(value('feedback-rating'))||null,name,date:new Date().toISOString().slice(0,10),status:'New'};list.push(item);feedbackCache=list;try{if(portalStore.connected){await persistFeedbackItem(item);}else if(!writeFeedback(list)){message.textContent='Could Not Save Feedback. Your Comment Is Still In The Box.';return;}}catch{message.textContent='Could Not Save Feedback To MongoDB. Your Comment Is Still In The Box.';feedbackCache=list.filter(entry=>entry.id!==item.id);return;}try{window.localStorage.setItem(FEEDBACK_NAME_KEY,name);}catch{}resetFeedbackForm();message.textContent=portalStore.connected?'Feedback Saved To MongoDB.':'Could Not Save Feedback To MongoDB.';renderToolFeedback(tool.id);renderFeedbackQueue();}
 function showQueueTab(name){for(const key of['submissions','feedback']){const on=key===name;document.getElementById(`queue-pane-${key}`).hidden=!on;document.getElementById(`queue-tab-${key}`).setAttribute('aria-pressed',on?'true':'false');}}
 function initToolFeedback(){document.getElementById('feedback-type').innerHTML=feedbackOptions(FEEDBACK_TYPES,'','Choose A Type');document.getElementById('feedback-filter-type').innerHTML=feedbackOptions(FEEDBACK_TYPES,'','All Types');document.getElementById('feedback-filter-status').innerHTML=feedbackOptions(FEEDBACK_STATUSES,'','All Statuses');document.getElementById('feedback-submit').addEventListener('click',submitFeedback);for(const key of['submissions','feedback'])document.getElementById(`queue-tab-${key}`).addEventListener('click',()=>showQueueTab(key));for(const key of['tool','type','status'])document.getElementById(`feedback-filter-${key}`).addEventListener('change',renderFeedbackQueue);document.getElementById('feedback-queue-list').addEventListener('change',async event=>{const id=event.target.dataset.feedbackStatus;if(!id)return;const list=readFeedback(),item=list.find(entry=>entry.id===id);if(item&&FEEDBACK_STATUSES.includes(event.target.value)){item.status=event.target.value;feedbackCache=list;let saved=false;try{saved=portalStore.connected?await persistFeedbackItem(item):writeFeedback(list);}catch{saved=false;}document.getElementById('feedback-queue-message').textContent=saved?'Status Saved.':'Could Not Save The Status To MongoDB.';}renderFeedbackQueue();});window.addEventListener('storage',event=>{if(event.key!==FEEDBACK_KEY)return;renderFeedbackQueue();if(activeToolDetailsId)renderToolFeedback(activeToolDetailsId);});renderFeedbackQueue();}
-connectPortalStore().finally(()=>{
-  restoreLocalTools();
-  renderTagFilters();renderReviewQueue();renderTable();renderLeaders();renderAdminTopTools();renderHackathonCarousel();renderAdminHackathonTools();renderFeedbackQueue();
+const currentProfile={user:null};
+function profileInitials(name){
+  const parts=String(name||'').trim().split(/\s+/).filter(Boolean);
+  if(!parts.length)return '?';
+  return parts.slice(0,2).map(part=>part[0].toUpperCase()).join('');
+}
+function applyProfile(user){
+  currentProfile.user=user;
+  document.getElementById('profile-name').textContent=user?user.name:'Sign in';
+  document.getElementById('profile-initials').textContent=profileInitials(user&&user.name);
+  document.getElementById('logout-button').hidden=!user;
+  document.getElementById('login-screen').hidden=Boolean(user);
+}
+function setLoginMode(registering){
+  document.getElementById('login-heading').textContent=registering?'Create A Profile':'Sign In';
+  document.getElementById('login-copy').textContent=registering?'Create a name, email, and password for this portal.':'Use your profile to open the portal.';
+  document.getElementById('login-name').hidden=!registering;
+  document.querySelector('label[for="login-name"]').hidden=!registering;
+  document.getElementById('login-name').required=registering;
+  document.getElementById('login-submit').textContent=registering?'Create Profile':'Sign In';
+  document.getElementById('login-switch').textContent=registering?'Use An Existing Profile':'Create A Profile';
+  document.getElementById('login-password').autocomplete=registering?'new-password':'current-password';
+  document.getElementById('login-form').dataset.mode=registering?'register':'login';
+  document.getElementById('login-message').textContent='';
+}
+async function initProfile(){
+  setLoginMode(false);
+  document.getElementById('login-switch').addEventListener('click',()=>setLoginMode(document.getElementById('login-form').dataset.mode!=='register'));
+  document.getElementById('login-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const registering=document.getElementById('login-form').dataset.mode==='register';
+    const message=document.getElementById('login-message');
+    message.textContent='';
+    try{
+      const payload=await portalApi(registering?'/api/register':'/api/login',{method:'POST',body:JSON.stringify({name:document.getElementById('login-name').value.trim(),email:document.getElementById('login-email').value.trim(),password:document.getElementById('login-password').value})});
+      applyProfile(payload.user);
+      document.getElementById('login-password').value='';
+      await connectPortalStore();
+      restoreLocalTools();
+      renderTagFilters();renderReviewQueue();renderTable();renderLeaders();renderAdminTopTools();renderHackathonCarousel();renderAdminHackathonTools();renderFeedbackQueue();
+    }catch(error){
+      message.textContent=error.message;
+    }
+  });
+  document.getElementById('logout-button').addEventListener('click',async()=>{
+    await portalApi('/api/logout',{method:'POST',body:'{}'}).catch(()=>{});
+    applyProfile(null);
+  });
+  try{
+    const session=await portalApi('/api/me');
+    applyProfile(session.user);
+  }catch{
+    applyProfile(null);
+  }
+}
+initProfile().finally(()=>{
+  if(!currentProfile.user)return;
+  connectPortalStore().finally(()=>{
+    restoreLocalTools();
+    renderTagFilters();renderReviewQueue();renderTable();renderLeaders();renderAdminTopTools();renderHackathonCarousel();renderAdminHackathonTools();renderFeedbackQueue();
+  });
 });
 renderUsageTimeline(document.getElementById('usage-range').value);
 renderRecentActivity();
