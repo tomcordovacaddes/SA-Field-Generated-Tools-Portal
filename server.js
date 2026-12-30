@@ -56,7 +56,8 @@ function withoutMongoId(document) {
 
 function publicProfile(user) {
   if (!user) return null;
-  return { id: user.id, name: user.name, email: user.email, role: user.role || 'user', status: user.status || 'unverified' };
+  const permissions = Array.isArray(user.permissions) ? user.permissions : ['user'];
+  return { id: user.id, name: user.name, email: user.email, role: user.role || 'user', status: user.status || 'unverified', permissions };
 }
 
 function requireUser(request, response, next) {
@@ -143,6 +144,7 @@ app.post('/api/register', requireDb, async (request, response, next) => {
       email,
       passwordHash: await bcrypt.hash(password, 10),
       role: 'user',
+      permissions: ['user'],
       status: 'unverified',
       verificationCode: crypto.randomInt(0, 1000000).toString().padStart(6, '0'),
       createdAt: new Date().toISOString(),

@@ -539,15 +539,23 @@ document.getElementById('confirm-delete').addEventListener('click',()=>{
 });
 
 document.getElementById('tag-filter-section').addEventListener('click',event=>{const button=event.target.closest('[data-category]');if(!button)return;selectedCategory=button.dataset.category;currentPage=1;renderTagFilters();renderTable();});
+const currentProfile=window.currentProfile||{user:null};
+function hasAdminPermission(user){
+  const permissions=user&&Array.isArray(user.permissions)?user.permissions:[];
+  return permissions.some(permission=>String(permission).toLowerCase()==='admin');
+}
 function setPreviewMode(admin){
+  admin=Boolean(admin)&&hasAdminPermission(currentProfile.user);
   document.body.classList.toggle('admin-preview',admin);
   document.querySelectorAll('[data-mode]').forEach(item=>item.setAttribute('aria-pressed',(item.dataset.mode==='admin')===admin?'true':'false'));
   document.querySelectorAll('[data-admin-only]').forEach(item=>item.hidden=!admin);
   document.querySelectorAll('[data-user-only]').forEach(item=>item.hidden=admin);
+  const toggle=document.getElementById('view-toggle');
+  if(toggle)toggle.hidden=!hasAdminPermission(currentProfile.user);
   if(document.querySelector('table.resizable-table'))requestAnimationFrame(autoFitAllTables);
 }
 document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>setPreviewMode(button.dataset.mode==='admin')));
-setPreviewMode(document.querySelector('[data-mode][aria-pressed=\"true\"]').dataset.mode==='admin');
+setPreviewMode(hasAdminPermission(currentProfile.user)&&document.querySelector('[data-mode="admin"]').getAttribute('aria-pressed')==='true');
 let lastGitHubUrl='';
 let githubLinkResolved=false;
 let githubReadmeRead=false;
@@ -1345,7 +1353,6 @@ function renderFeedbackQueue(){const all=readFeedback(),toolSelect=document.getE
 async function submitFeedback(){const tool=tools.find(candidate=>candidate.id===activeToolDetailsId);if(!tool)return;const value=id=>document.getElementById(id).value.trim(),type=value('feedback-type'),comment=value('feedback-comment'),name=value('feedback-name'),message=document.getElementById('feedback-message');if(!type||!comment||!name){message.textContent='Choose A Feedback Type, Then Enter A Comment And Your Name.';return;}const list=readFeedback();const item={id:`fb-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,toolId:tool.id,toolTitle:tool.title,type,comment:comment.slice(0,1000),rating:Number(value('feedback-rating'))||null,name,date:new Date().toISOString().slice(0,10),status:'New'};list.push(item);feedbackCache=list;try{if(portalStore.connected){await persistFeedbackItem(item);}else if(!writeFeedback(list)){message.textContent='Could Not Save Feedback. Your Comment Is Still In The Box.';return;}}catch{message.textContent='Could Not Save Feedback To MongoDB. Your Comment Is Still In The Box.';feedbackCache=list.filter(entry=>entry.id!==item.id);return;}try{window.localStorage.setItem(FEEDBACK_NAME_KEY,name);}catch{}resetFeedbackForm();message.textContent=portalStore.connected?'Feedback Saved To MongoDB.':'Could Not Save Feedback To MongoDB.';renderToolFeedback(tool.id);renderFeedbackQueue();}
 function showQueueTab(name){for(const key of['submissions','feedback']){const on=key===name;document.getElementById(`queue-pane-${key}`).hidden=!on;document.getElementById(`queue-tab-${key}`).setAttribute('aria-pressed',on?'true':'false');}}
 function initToolFeedback(){document.getElementById('feedback-type').innerHTML=feedbackOptions(FEEDBACK_TYPES,'','Choose A Type');document.getElementById('feedback-filter-type').innerHTML=feedbackOptions(FEEDBACK_TYPES,'','All Types');document.getElementById('feedback-filter-status').innerHTML=feedbackOptions(FEEDBACK_STATUSES,'','All Statuses');document.getElementById('feedback-submit').addEventListener('click',submitFeedback);for(const key of['submissions','feedback'])document.getElementById(`queue-tab-${key}`).addEventListener('click',()=>showQueueTab(key));for(const key of['tool','type','status'])document.getElementById(`feedback-filter-${key}`).addEventListener('change',renderFeedbackQueue);document.getElementById('feedback-queue-list').addEventListener('change',async event=>{const id=event.target.dataset.feedbackStatus;if(!id)return;const list=readFeedback(),item=list.find(entry=>entry.id===id);if(item&&FEEDBACK_STATUSES.includes(event.target.value)){item.status=event.target.value;feedbackCache=list;let saved=false;try{saved=portalStore.connected?await persistFeedbackItem(item):writeFeedback(list);}catch{saved=false;}document.getElementById('feedback-queue-message').textContent=saved?'Status Saved.':'Could Not Save The Status To MongoDB.';}renderFeedbackQueue();});window.addEventListener('storage',event=>{if(event.key!==FEEDBACK_KEY)return;renderFeedbackQueue();if(activeToolDetailsId)renderToolFeedback(activeToolDetailsId);});renderFeedbackQueue();}
-const currentProfile={user:null};
 function profileInitials(name){
   const parts=String(name||'').trim().split(/\s+/).filter(Boolean);
   if(!parts.length)return '?';
@@ -1358,6 +1365,7 @@ function applyProfile(user){
   document.getElementById('profile-initials').textContent=profileInitials(verified&&user.name);
   document.getElementById('logout-button').hidden=!verified;
   document.getElementById('login-screen').hidden=verified;
+  setPreviewMode(verified&&hasAdminPermission(user)&&document.querySelector('[data-mode="admin"]').getAttribute('aria-pressed')==='true');
 }
 function setLoginMode(mode){
   const registering=mode==='register',verifying=mode==='verify';
@@ -1436,7 +1444,7 @@ initProfile().finally(()=>{
 });
 renderUsageTimeline(document.getElementById('usage-range').value);
 renderRecentActivity();
-setPreviewMode(document.querySelector('[data-mode][aria-pressed=\"true\"]').dataset.mode==='admin');
+setPreviewMode(hasAdminPermission(currentProfile.user)&&document.querySelector('[data-mode="admin"]').getAttribute('aria-pressed')==='true');
 enableTableColumnResizing();
 enableTableSearchAndSort();
 initToolFeedback();

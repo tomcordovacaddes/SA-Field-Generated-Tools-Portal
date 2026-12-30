@@ -704,6 +704,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .login-message { min-height: 1.4em; margin: 12px 0 0; color: var(--yellow); }
 .avatar { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 50%; background: var(--green); color: var(--ink); font-size: 13px; font-weight: 700; }
 .modebar { display: flex; align-items: center; gap: 10px; justify-content: flex-end; padding: 13px 0 16px; }
+.modebar[hidden] { display: none !important; }
 .mode-label, .eyebrow, .mono, .badge, .category, .stat-label, .table th, .field label, .file-name, 
 .resizable-table { table-layout: fixed; }
 .resizable-header { position: relative; padding-right: 16px !important; }
@@ -1179,7 +1180,7 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
     <div class="user" data-glean-edit-id="t-91c80b09"><span class="avatar" id="profile-initials">?</span><span class="user-name" id="profile-name">Sign in</span><button class="logout-button" type="button" id="logout-button" hidden="">Sign Out</button></div>
   </header>
   <p class="db-banner" id="db-banner" role="status" aria-live="polite" hidden=""></p>
-  <div class="modebar" data-glean-id="view-toggle"><span class="mode-label" data-glean-edit-id="t-98799d1a">Preview View</span><div class="mode-switch" role="group" aria-label="Switch between user and admin preview"><button type="button" data-mode="user" aria-pressed="false">User</button><button type="button" data-mode="admin" aria-pressed="true">Admin</button></div></div>
+  <div class="modebar" id="view-toggle" data-glean-id="view-toggle" hidden=""><span class="mode-label" data-glean-edit-id="t-98799d1a">Preview View</span><div class="mode-switch" role="group" aria-label="Switch between user and admin preview"><button type="button" data-mode="user" aria-pressed="true">User</button><button type="button" data-mode="admin" aria-pressed="false">Admin</button></div></div>
 
   <section class="intro" data-glean-id="portal-intro">
     <div><p class="eyebrow field-tested" data-glean-edit-id="t-374fb9f6">Field-Tested · Team-Shared</p><h1 data-glean-edit-id="t-3f70187f">Find A Better Way To Work.</h1><p class="intro-copy" data-glean-edit-id="t-2a379995">Discover practical tools created by MongoDB field SAs. Browse by job to be done, see what peers recommend, and share your own field-tested workflow.</p></div>

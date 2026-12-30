@@ -196,3 +196,79 @@ grok --resume 01a2c7df-e153-7033-a22c-b46010cae838
 The session title is Portal Review, Copy Fixes, MongoDB Backend. If that command does not find it from the portal folder, run it from /Users/tom.cordovacaddes/Documents/Tools, or use /resume and search for the title.
 
 The handoff file records the file layout, what is already wired to MongoDB, and why Average Star Rating is still 0.0.
+
+---
+
+{
+  _id: ObjectId('6b35711a13ed2d73ef508585'),
+  id: 'user-myamdyzd-0tmjke',
+  name: 'Admin Check',
+  email: 'perm-admin@example.com',
+  passwordHash: '$2b$10$tMEvXems3SGomY5XdGEUduJbJ9DFWmtu5Bt9NBVk9iaJCOS4FG1zy',
+  role: 'user',
+  permissions: [
+    'user',
+    'admin'
+  ],
+  status: 'unverified',
+  verificationCode: '649456',
+  createdAt: '2026-12-30T21:01:14.804Z'
+}
+
+
+-------
+
+Examine the structure of reviews in the page and recommend a plan to create a reviews functionality. The review should be collected, tied to a project, with a rating, a user, a feedback section, and stored in the database. This should then impact the rating of the tool in the tools collection. Ratings should be visible from the tools info
+
+# Tool ratings from user reviews
+
+The page already has two different “review” ideas. Neither one is a user rating tied to a tool.
+
+## What exists today
+
+**Admin Review Queue.** `reviewQueueItems` and the `reviews` collection hold submissions waiting for an admin to publish them. Each item has a title, creator, version, files, checklist, and a fixed sample `rating`. Publishing copies that rating onto a new tool and sets `reviews` to 1. This is an approval workflow, not a user review. Leave this collection and modal alone.
+
+**Tool Feedback.** The Tool Details dialog has a feedback form with a type, an optional 1–5 star dropdown, a comment, and a typed name. Saving it writes a document to the `feedback` collection. It does not change the tool. The dialog also shows `Average Rating` and `Ratings` from `tool.rating` and `tool.reviews`. Those fields stay at 0 for uploaded tools, which is why the overview card stays 0.0.
+
+**Tool document.** A tool stores `rating` and `reviews` as plain numbers. The overview, leader tables, inventory report, and tool details all read those two fields. They do not read feedback.
+
+## Recommended shape
+
+Add a new `toolReviews` collection. Do not reuse `reviews` or turn optional feedback stars into the rating source.
+
+Each review document:
+
+- `id`: generated id
+- `toolId`: the tool being reviewed
+- `userId` and `userName`: taken from the signed-in session, not from a typed name
+- `rating`: required integer from 1 to 5
+- `comment`: required feedback text, up to 1000 characters
+- `createdAt` and `updatedAt`
+
+One signed-in user can have one review per tool. A second submission replaces that user’s review. The server enforces this with a unique index on `toolId` and `userId`.
+
+After every save, the server recalculates that tool:
+
+- `reviews` is the count of reviews for the tool.
+- `rating` is the arithmetic mean of those ratings, rounded to two decimals.
+- A tool with no reviews returns to `rating: 0` and `reviews: 0`.
+
+The server writes those two fields on the tool document and returns the updated tool plus the saved review. The page updates its in-memory tool and refreshes the details dialog, overview cards, and ranking tables.
+
+## Page changes
+
+In Tool Details, replace the optional rating dropdown and typed name with a required rating and a comment. Show the signed-in user’s name. Label the action “Submit Review.”
+
+Under the average, list the reviews for that tool: user name, star rating, comment, and date. If the signed-in user already reviewed the tool, fill the form with that review so they can update it.
+
+Keep the admin feedback queue for non-rating comments only if it is still needed. Rating comments should be read from `toolReviews`, not from `feedback`.
+
+## Stages
+
+1. Add `POST /api/tool-reviews` for a verified user. Validate the tool, rating, and comment. Upsert the user’s review and recompute `tools.rating` and `tools.reviews`. Include `toolReviews` in `GET /api/catalog`.
+2. Change the Tool Details form to submit that review and show the saved reviews, the average, and the count.
+3. Refresh the overview, leader tables, and tool details from the updated tool document after each save.
+
+## Prompt to implement
+
+Add a toolReviews collection for signed-in user reviews. Each review stores the tool id, user id, user name, a required 1–5 rating, and a comment. One user can update their own review for a tool. After each save, set that tool’s rating to the average and reviews to the count, then show the average, count, and review list in Tool Details.
