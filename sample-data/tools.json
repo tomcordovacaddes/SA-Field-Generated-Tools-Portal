@@ -1,0 +1,2011 @@
+[
+  {
+    "id": "tool-001",
+    "title": "Discovery Brief Builder",
+    "category": "Meeting Prep",
+    "rating": 4.98,
+    "date": "2026-11-24",
+    "version": "v1.0",
+    "creators": "Priya K.",
+    "description": "Account context to first-meeting brief and question plan.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "Field SA",
+    "instructions": true,
+    "downloads": 286,
+    "reviews": 83,
+    "tags": [
+      "#meeting-prep"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Meeting Prep"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-064",
+    "title": "Atlas Hackathon Quickstart",
+    "category": "Demos",
+    "rating": 4.97,
+    "date": "2026-06-15",
+    "version": "v4.3",
+    "creators": "Morgan P.",
+    "description": "A fast-start path for building an Atlas-backed hackathon demo.",
+    "purpose": "Use to launch a working Atlas demo quickly during a build event.",
+    "roles": "All Field Roles",
+    "instructions": true,
+    "downloads": 154,
+    "reviews": 38,
+    "tags": [
+      "#demos",
+      "#hackathon2026"
+    ],
+    "hackathonYears": [
+      2026
+    ],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Demos"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-065",
+    "title": "Vector Search Build Challenge",
+    "category": "Technical Guidance",
+    "rating": 4.93,
+    "date": "2026-06-12",
+    "version": "v4.0",
+    "creators": "Avery C.",
+    "description": "A guided challenge for prototyping semantic search with MongoDB.",
+    "purpose": "Use to structure a vector search proof of concept for a hackathon.",
+    "roles": "SA Manager",
+    "instructions": false,
+    "downloads": 141,
+    "reviews": 34,
+    "tags": [
+      "#vector-search",
+      "#hackathon2026",
+      "#technical-guidance"
+    ],
+    "hackathonYears": [
+      2026
+    ],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Technical Guidance"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-002",
+    "title": "Atlas Architecture Review",
+    "category": "Technical Guidance",
+    "rating": 4.91,
+    "date": "2026-11-21",
+    "version": "v1.1",
+    "creators": "Marcus L.",
+    "description": "A guided review for workload, resilience, and operations.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "Specialist SA",
+    "instructions": true,
+    "downloads": 219,
+    "reviews": 76,
+    "tags": [
+      "#technical-guidance"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Technical Guidance"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-066",
+    "title": "Hackathon Data Generator",
+    "category": "Demos",
+    "rating": 4.9,
+    "date": "2025-06-09",
+    "version": "v4.1",
+    "creators": "Jamie F.",
+    "description": "Generate realistic sample records for a short build sprint.",
+    "purpose": "Use when teams need safe, repeatable data for demos and prototypes.",
+    "roles": "Field SA",
+    "instructions": true,
+    "downloads": 132,
+    "reviews": 31,
+    "tags": [
+      "#sample-data",
+      "#hackathon2025",
+      "#demos"
+    ],
+    "hackathonYears": [
+      2025
+    ],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Demos"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-003",
+    "title": "Migration Readiness Map",
+    "category": "Technical Guidance",
+    "rating": 4.87,
+    "date": "2026-11-18",
+    "version": "v1.2",
+    "creators": "Avery C.",
+    "description": "Surface risks and next steps for migration discovery.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "Enterprise SA",
+    "instructions": true,
+    "downloads": 196,
+    "reviews": 51,
+    "tags": [
+      "#technical-guidance"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Technical Guidance"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-067",
+    "title": "Developer Demo Day Planner",
+    "category": "Meeting Prep",
+    "rating": 4.86,
+    "date": "2025-06-06",
+    "version": "v4.2",
+    "creators": "Elena R.",
+    "description": "Plan the story, judging flow, and handoffs for a demo showcase.",
+    "purpose": "Use to coordinate a polished demo day after a hackathon.",
+    "roles": "Specialist SA",
+    "instructions": true,
+    "downloads": 121,
+    "reviews": 28,
+    "tags": [
+      "#presentations",
+      "#hackathon2025",
+      "#meeting-prep"
+    ],
+    "hackathonYears": [
+      2025
+    ],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Meeting Prep"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-068",
+    "title": "Atlas Hackathon Cost Planner",
+    "category": "Sales Process",
+    "rating": 4.82,
+    "date": "2025-06-23",
+    "version": "v4.3",
+    "creators": "Quinn D.",
+    "description": "Estimate Atlas usage for prototype and judging workloads.",
+    "purpose": "Use to discuss and track expected Atlas consumption during a build event.",
+    "roles": "Enterprise SA",
+    "instructions": true,
+    "downloads": 113,
+    "reviews": 26,
+    "tags": [
+      "#cost-planning",
+      "#hackathon2025",
+      "#sales-process"
+    ],
+    "hackathonYears": [
+      2025
+    ],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Sales Process"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-004",
+    "title": "Account Research Radar",
+    "category": "Customer Research",
+    "rating": 4.78,
+    "date": "2026-11-15",
+    "version": "v1.3",
+    "creators": "Elena R.",
+    "description": "A source-led account research prompt pack.",
+    "purpose": "Use before customer discovery or a technical working session.",
+    "roles": "All Field Roles",
+    "instructions": true,
+    "downloads": 174,
+    "reviews": 44,
+    "tags": [
+      "#customer-research"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Customer Research"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-069",
+    "title": "MongoDB App Sprint Starter",
+    "category": "Technical Guidance",
+    "rating": 4.78,
+    "date": "2024-06-20",
+    "version": "v4.0",
+    "creators": "Riley S.",
+    "description": "A starter checklist for a small MongoDB application sprint.",
+    "purpose": "Use to align a team on a minimum viable app and implementation sequence.",
+    "roles": "All Field Roles",
+    "instructions": true,
+    "downloads": 105,
+    "reviews": 24,
+    "tags": [
+      "#quickstart",
+      "#hackathon2024",
+      "#technical-guidance"
+    ],
+    "hackathonYears": [
+      2024
+    ],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Technical Guidance"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-070",
+    "title": "Hackathon Team Scoring Board",
+    "category": "Sales Process",
+    "rating": 4.73,
+    "date": "2024-06-17",
+    "version": "v4.1",
+    "creators": "Taylor W.",
+    "description": "Track team progress, judging criteria, and showcase readiness.",
+    "purpose": "Use to keep event organizers and judges aligned on scoring.",
+    "roles": "SA Manager",
+    "instructions": true,
+    "downloads": 97,
+    "reviews": 21,
+    "tags": [
+      "#event-ops",
+      "#hackathon2024",
+      "#sales-process"
+    ],
+    "hackathonYears": [
+      2024
+    ],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Sales Process"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-005",
+    "title": "Objection Practice Cards",
+    "category": "Sales Process",
+    "rating": 4.71,
+    "date": "2026-11-12",
+    "version": "v1.0",
+    "creators": "Jordan M.",
+    "description": "Practice prompts for common sales conversation turns.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "SA Manager",
+    "instructions": false,
+    "downloads": 158,
+    "reviews": 39,
+    "tags": [
+      "#sales-process"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Sales Process"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-071",
+    "title": "Sample Data Challenge Kit",
+    "category": "Customer Research",
+    "rating": 4.69,
+    "date": "2023-06-14",
+    "version": "v4.2",
+    "creators": "Devon H.",
+    "description": "A set of scenario prompts and sample datasets for team challenges.",
+    "purpose": "Use to create customer-centered build challenges with ready-to-use data.",
+    "roles": "Field SA",
+    "instructions": false,
+    "downloads": 88,
+    "reviews": 19,
+    "tags": [
+      "#customer-research",
+      "#hackathon2023"
+    ],
+    "hackathonYears": [
+      2023
+    ],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Customer Research"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-006",
+    "title": "Competitive Conversation Map",
+    "category": "Competitive",
+    "rating": 4.66,
+    "date": "2026-10-09",
+    "version": "v1.1",
+    "creators": "Riley S.",
+    "description": "Structure competitive discovery around customer needs.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "Field SA",
+    "instructions": true,
+    "downloads": 142,
+    "reviews": 35,
+    "tags": [
+      "#competitive"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Competitive"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-072",
+    "title": "Hackathon API Quickstart",
+    "category": "Technical Guidance",
+    "rating": 4.64,
+    "date": "2023-06-11",
+    "version": "v4.3",
+    "creators": "Alex N.",
+    "description": "A concise reference for connecting a prototype to MongoDB APIs.",
+    "purpose": "Use when a team needs a minimal integration path for a working prototype.",
+    "roles": "Specialist SA",
+    "instructions": true,
+    "downloads": 79,
+    "reviews": 17,
+    "tags": [
+      "#api",
+      "#hackathon2023",
+      "#technical-guidance"
+    ],
+    "hackathonYears": [
+      2023
+    ],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Technical Guidance"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-073",
+    "title": "Customer Hackathon Scenario Pack",
+    "category": "Customer Research",
+    "rating": 4.6,
+    "date": "2022-06-08",
+    "version": "v5.0",
+    "creators": "Sam P.",
+    "description": "Customer-inspired problem statements for collaborative build events.",
+    "purpose": "Use to frame a hackathon around customer needs and measurable outcomes.",
+    "roles": "Enterprise SA",
+    "instructions": true,
+    "downloads": 71,
+    "reviews": 15,
+    "tags": [
+      "#customer-scenarios",
+      "#hackathon2022",
+      "#customer-research"
+    ],
+    "hackathonYears": [
+      2022
+    ],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Customer Research"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-007",
+    "title": "Live Demo Storyboard",
+    "category": "Demos",
+    "rating": 4.58,
+    "date": "2026-10-06",
+    "version": "v1.2",
+    "creators": "Casey T.",
+    "description": "Shape a customer-specific demo narrative and flow.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "Specialist SA",
+    "instructions": true,
+    "downloads": 128,
+    "reviews": 31,
+    "tags": [
+      "#demos"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Demos"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-008",
+    "title": "Executive Meeting Planner",
+    "category": "Meeting Prep",
+    "rating": 4.52,
+    "date": "2026-10-23",
+    "version": "v1.3",
+    "creators": "Morgan P.",
+    "description": "Prepare outcomes, roles, agenda, and executive questions.",
+    "purpose": "Use before customer discovery or a technical working session.",
+    "roles": "Enterprise SA",
+    "instructions": true,
+    "downloads": 117,
+    "reviews": 29,
+    "tags": [
+      "#meeting-prep"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Meeting Prep"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-009",
+    "title": "Workload Discovery Canvas",
+    "category": "Technical Guidance",
+    "rating": 4.45,
+    "date": "2026-10-20",
+    "version": "v1.0",
+    "creators": "Quinn D.",
+    "description": "Capture workload patterns and technical constraints.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "All Field Roles",
+    "instructions": true,
+    "downloads": 103,
+    "reviews": 26,
+    "tags": [
+      "#technical-guidance"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Technical Guidance"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-010",
+    "title": "Value Narrative Builder",
+    "category": "Sales Process",
+    "rating": 4.39,
+    "date": "2026-10-17",
+    "version": "v1.1",
+    "creators": "Taylor W.",
+    "description": "Connect customer priorities to a concise value story.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "SA Manager",
+    "instructions": true,
+    "downloads": 96,
+    "reviews": 23,
+    "tags": [
+      "#sales-process"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Sales Process"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-011",
+    "title": "Demo Data Scenario Kit",
+    "category": "Customer Research",
+    "rating": 4.289,
+    "date": "2026-09-14",
+    "version": "v1.2",
+    "creators": "Devon H.",
+    "description": "A structured reference to capture evidence, risks, and practical next steps.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "Field SA",
+    "instructions": false,
+    "downloads": 71,
+    "reviews": 16,
+    "tags": [
+      "#customer-research"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Customer Research"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-013",
+    "title": "Competitive Discovery Notes",
+    "category": "Sales Process",
+    "rating": 4.265,
+    "date": "2026-09-08",
+    "version": "v1.0",
+    "creators": "Alex N.",
+    "description": "A field-tested checklist and reusable prompts for a common customer workflow.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "Enterprise SA",
+    "instructions": true,
+    "downloads": 67,
+    "reviews": 14,
+    "tags": [
+      "#sales-process"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Sales Process"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-012",
+    "title": "Customer Signal Research Pack",
+    "category": "Meeting Prep",
+    "rating": 4.251,
+    "date": "2026-09-11",
+    "version": "v1.3",
+    "creators": "Jamie F.",
+    "description": "A repeatable workflow with examples to help teams move from research to action.",
+    "purpose": "Use before customer discovery or a technical working session.",
+    "roles": "Specialist SA",
+    "instructions": true,
+    "downloads": 69,
+    "reviews": 15,
+    "tags": [
+      "#meeting-prep"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Meeting Prep"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-014",
+    "title": "Executive Brief Template",
+    "category": "Technical Guidance",
+    "rating": 4.227,
+    "date": "2026-09-05",
+    "version": "v1.1",
+    "creators": "Sam P.",
+    "description": "A concise template to prepare, guide, and follow up on customer conversations.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "All Field Roles",
+    "instructions": true,
+    "downloads": 65,
+    "reviews": 13,
+    "tags": [
+      "#technical-guidance"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Technical Guidance"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-015",
+    "title": "Atlas Sizing Conversation Guide",
+    "category": "Demos",
+    "rating": 4.189,
+    "date": "2026-09-22",
+    "version": "v1.2",
+    "creators": "Robin G.",
+    "description": "A structured reference to capture evidence, risks, and practical next steps.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "SA Manager",
+    "instructions": true,
+    "downloads": 63,
+    "reviews": 12,
+    "tags": [
+      "#demos"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Demos"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-017",
+    "title": "Migration Cutover Checklist",
+    "category": "Customer Research",
+    "rating": 4.165,
+    "date": "2026-08-16",
+    "version": "v1.0",
+    "creators": "Jamie F.",
+    "description": "A field-tested checklist and reusable prompts for a common customer workflow.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "Specialist SA",
+    "instructions": false,
+    "downloads": 59,
+    "reviews": 10,
+    "tags": [
+      "#customer-research"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Customer Research"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-016",
+    "title": "Deal Review Question Bank",
+    "category": "Competitive",
+    "rating": 4.151,
+    "date": "2026-08-19",
+    "version": "v1.3",
+    "creators": "Devon H.",
+    "description": "A repeatable workflow with examples to help teams move from research to action.",
+    "purpose": "Use before customer discovery or a technical working session.",
+    "roles": "Field SA",
+    "instructions": true,
+    "downloads": 61,
+    "reviews": 11,
+    "tags": [
+      "#competitive"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Competitive"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-018",
+    "title": "Technical Validation Planner",
+    "category": "Meeting Prep",
+    "rating": 4.127,
+    "date": "2026-08-13",
+    "version": "v1.1",
+    "creators": "Alex N.",
+    "description": "A concise template to prepare, guide, and follow up on customer conversations.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "Enterprise SA",
+    "instructions": true,
+    "downloads": 57,
+    "reviews": 9,
+    "tags": [
+      "#meeting-prep"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Meeting Prep"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-019",
+    "title": "Product Capability Lookup",
+    "category": "Sales Process",
+    "rating": 4.089,
+    "date": "2026-08-10",
+    "version": "v2.2",
+    "creators": "Sam P.",
+    "description": "A structured reference to capture evidence, risks, and practical next steps.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "All Field Roles",
+    "instructions": true,
+    "downloads": 55,
+    "reviews": 8,
+    "tags": [
+      "#sales-process"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Sales Process"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-021",
+    "title": "Demo Environment Readiness",
+    "category": "Demos",
+    "rating": 4.0649999999999995,
+    "date": "2026-07-24",
+    "version": "v2.0",
+    "creators": "Devon H.",
+    "description": "A field-tested checklist and reusable prompts for a common customer workflow.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "Field SA",
+    "instructions": true,
+    "downloads": 51,
+    "reviews": 6,
+    "tags": [
+      "#demos"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Demos"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-020",
+    "title": "Customer Workshop Agenda",
+    "category": "Technical Guidance",
+    "rating": 4.051,
+    "date": "2026-08-07",
+    "version": "v2.3",
+    "creators": "Robin G.",
+    "description": "A repeatable workflow with examples to help teams move from research to action.",
+    "purpose": "Use before customer discovery or a technical working session.",
+    "roles": "SA Manager",
+    "instructions": true,
+    "downloads": 53,
+    "reviews": 7,
+    "tags": [
+      "#technical-guidance"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Technical Guidance"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-022",
+    "title": "Field Discovery Question Bank",
+    "category": "Competitive",
+    "rating": 4.027,
+    "date": "2026-07-21",
+    "version": "v2.1",
+    "creators": "Jamie F.",
+    "description": "A concise template to prepare, guide, and follow up on customer conversations.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "Specialist SA",
+    "instructions": true,
+    "downloads": 49,
+    "reviews": 5,
+    "tags": [
+      "#competitive"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Competitive"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-023",
+    "title": "Modernization Opportunity Scan",
+    "category": "Customer Research",
+    "rating": 3.989,
+    "date": "2026-07-18",
+    "version": "v2.2",
+    "creators": "Alex N.",
+    "description": "A structured reference to capture evidence, risks, and practical next steps.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "Enterprise SA",
+    "instructions": false,
+    "downloads": 47,
+    "reviews": 4,
+    "tags": [
+      "#customer-research"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Customer Research"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-025",
+    "title": "Competitive Positioning Cards",
+    "category": "Sales Process",
+    "rating": 3.965,
+    "date": "2026-07-12",
+    "version": "v2.0",
+    "creators": "Robin G.",
+    "description": "A field-tested checklist and reusable prompts for a common customer workflow.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "SA Manager",
+    "instructions": true,
+    "downloads": 43,
+    "reviews": 2,
+    "tags": [
+      "#sales-process"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Sales Process"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-024",
+    "title": "Industry Research Snapshot",
+    "category": "Meeting Prep",
+    "rating": 3.9509999999999996,
+    "date": "2026-07-15",
+    "version": "v2.3",
+    "creators": "Sam P.",
+    "description": "A repeatable workflow with examples to help teams move from research to action.",
+    "purpose": "Use before customer discovery or a technical working session.",
+    "roles": "All Field Roles",
+    "instructions": true,
+    "downloads": 45,
+    "reviews": 3,
+    "tags": [
+      "#meeting-prep"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Meeting Prep"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-026",
+    "title": "Architecture Decision Log",
+    "category": "Technical Guidance",
+    "rating": 3.927,
+    "date": "2026-06-09",
+    "version": "v2.1",
+    "creators": "Devon H.",
+    "description": "A concise template to prepare, guide, and follow up on customer conversations.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "Field SA",
+    "instructions": true,
+    "downloads": 41,
+    "reviews": 2,
+    "tags": [
+      "#technical-guidance"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Technical Guidance"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-027",
+    "title": "Customer Success Handoff Notes",
+    "category": "Demos",
+    "rating": 3.8890000000000002,
+    "date": "2026-06-06",
+    "version": "v2.2",
+    "creators": "Jamie F.",
+    "description": "A structured reference to capture evidence, risks, and practical next steps.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "Specialist SA",
+    "instructions": true,
+    "downloads": 39,
+    "reviews": 2,
+    "tags": [
+      "#demos"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Demos"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-029",
+    "title": "Meeting Follow-Up Composer",
+    "category": "Customer Research",
+    "rating": 3.8649999999999998,
+    "date": "2026-06-20",
+    "version": "v2.0",
+    "creators": "Sam P.",
+    "description": "A field-tested checklist and reusable prompts for a common customer workflow.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "All Field Roles",
+    "instructions": false,
+    "downloads": 35,
+    "reviews": 2,
+    "tags": [
+      "#customer-research"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Customer Research"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-028",
+    "title": "Proof Of Concept Planner",
+    "category": "Competitive",
+    "rating": 3.8509999999999995,
+    "date": "2026-06-23",
+    "version": "v2.3",
+    "creators": "Alex N.",
+    "description": "A repeatable workflow with examples to help teams move from research to action.",
+    "purpose": "Use before customer discovery or a technical working session.",
+    "roles": "Enterprise SA",
+    "instructions": true,
+    "downloads": 37,
+    "reviews": 2,
+    "tags": [
+      "#competitive"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Competitive"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-030",
+    "title": "Security Review Prep Sheet",
+    "category": "Meeting Prep",
+    "rating": 3.827,
+    "date": "2026-06-17",
+    "version": "v2.1",
+    "creators": "Robin G.",
+    "description": "A concise template to prepare, guide, and follow up on customer conversations.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "SA Manager",
+    "instructions": true,
+    "downloads": 33,
+    "reviews": 2,
+    "tags": [
+      "#meeting-prep"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Meeting Prep"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-031",
+    "title": "Workload Assessment Workbook",
+    "category": "Sales Process",
+    "rating": 3.789,
+    "date": "2026-05-14",
+    "version": "v2.2",
+    "creators": "Devon H.",
+    "description": "A structured reference to capture evidence, risks, and practical next steps.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "Field SA",
+    "instructions": true,
+    "downloads": 31,
+    "reviews": 2,
+    "tags": [
+      "#sales-process"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Sales Process"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-033",
+    "title": "Partner Discovery Guide",
+    "category": "Demos",
+    "rating": 3.7649999999999997,
+    "date": "2026-05-08",
+    "version": "v2.0",
+    "creators": "Alex N.",
+    "description": "A field-tested checklist and reusable prompts for a common customer workflow.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "Enterprise SA",
+    "instructions": true,
+    "downloads": 27,
+    "reviews": 2,
+    "tags": [
+      "#demos"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Demos"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-032",
+    "title": "Value Hypothesis Worksheet",
+    "category": "Technical Guidance",
+    "rating": 3.751,
+    "date": "2026-05-11",
+    "version": "v2.3",
+    "creators": "Jamie F.",
+    "description": "A repeatable workflow with examples to help teams move from research to action.",
+    "purpose": "Use before customer discovery or a technical working session.",
+    "roles": "Specialist SA",
+    "instructions": true,
+    "downloads": 29,
+    "reviews": 2,
+    "tags": [
+      "#technical-guidance"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Technical Guidance"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-034",
+    "title": "Field FAQ Quick Reference",
+    "category": "Competitive",
+    "rating": 3.727,
+    "date": "2026-05-05",
+    "version": "v2.1",
+    "creators": "Sam P.",
+    "description": "A concise template to prepare, guide, and follow up on customer conversations.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "All Field Roles",
+    "instructions": true,
+    "downloads": 25,
+    "reviews": 2,
+    "tags": [
+      "#competitive"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Competitive"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-035",
+    "title": "Demo Reset Checklist",
+    "category": "Customer Research",
+    "rating": 3.689,
+    "date": "2026-05-22",
+    "version": "v2.2",
+    "creators": "Robin G.",
+    "description": "A structured reference to capture evidence, risks, and practical next steps.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "SA Manager",
+    "instructions": false,
+    "downloads": 23,
+    "reviews": 2,
+    "tags": [
+      "#customer-research"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Customer Research"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-037",
+    "title": "Sales Process Stage Guide",
+    "category": "Sales Process",
+    "rating": 3.665,
+    "date": "2026-04-16",
+    "version": "v3.0",
+    "creators": "Jamie F.",
+    "description": "A field-tested checklist and reusable prompts for a common customer workflow.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "Specialist SA",
+    "instructions": true,
+    "downloads": 19,
+    "reviews": 2,
+    "tags": [
+      "#sales-process"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Sales Process"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-036",
+    "title": "Customer Briefing Outline",
+    "category": "Meeting Prep",
+    "rating": 3.651,
+    "date": "2026-04-19",
+    "version": "v2.3",
+    "creators": "Devon H.",
+    "description": "A repeatable workflow with examples to help teams move from research to action.",
+    "purpose": "Use before customer discovery or a technical working session.",
+    "roles": "Field SA",
+    "instructions": true,
+    "downloads": 21,
+    "reviews": 2,
+    "tags": [
+      "#meeting-prep"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Meeting Prep"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-038",
+    "title": "Risk And Dependency Register",
+    "category": "Technical Guidance",
+    "rating": 3.627,
+    "date": "2026-04-13",
+    "version": "v3.1",
+    "creators": "Alex N.",
+    "description": "A concise template to prepare, guide, and follow up on customer conversations.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "Enterprise SA",
+    "instructions": true,
+    "downloads": 17,
+    "reviews": 2,
+    "tags": [
+      "#technical-guidance"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Technical Guidance"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-039",
+    "title": "Performance Conversation Map",
+    "category": "Demos",
+    "rating": 3.589,
+    "date": "2026-04-10",
+    "version": "v3.2",
+    "creators": "Sam P.",
+    "description": "A structured reference to capture evidence, risks, and practical next steps.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "All Field Roles",
+    "instructions": true,
+    "downloads": 15,
+    "reviews": 2,
+    "tags": [
+      "#demos"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Demos"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-041",
+    "title": "Technical Workshop Canvas",
+    "category": "Customer Research",
+    "rating": 3.565,
+    "date": "2026-03-24",
+    "version": "v3.0",
+    "creators": "Devon H.",
+    "description": "A field-tested checklist and reusable prompts for a common customer workflow.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "Field SA",
+    "instructions": false,
+    "downloads": 11,
+    "reviews": 2,
+    "tags": [
+      "#customer-research"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Customer Research"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-040",
+    "title": "Executive Sponsor Brief",
+    "category": "Competitive",
+    "rating": 3.5509999999999997,
+    "date": "2026-04-07",
+    "version": "v3.3",
+    "creators": "Robin G.",
+    "description": "A repeatable workflow with examples to help teams move from research to action.",
+    "purpose": "Use before customer discovery or a technical working session.",
+    "roles": "SA Manager",
+    "instructions": true,
+    "downloads": 13,
+    "reviews": 2,
+    "tags": [
+      "#competitive"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Competitive"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-042",
+    "title": "Multi-Cloud Research Notes",
+    "category": "Meeting Prep",
+    "rating": 3.527,
+    "date": "2026-03-21",
+    "version": "v3.1",
+    "creators": "Jamie F.",
+    "description": "A concise template to prepare, guide, and follow up on customer conversations.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "Specialist SA",
+    "instructions": true,
+    "downloads": 9,
+    "reviews": 2,
+    "tags": [
+      "#meeting-prep"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Meeting Prep"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-043",
+    "title": "Schema Design Review Aid",
+    "category": "Sales Process",
+    "rating": 3.489,
+    "date": "2026-03-18",
+    "version": "v3.2",
+    "creators": "Alex N.",
+    "description": "A structured reference to capture evidence, risks, and practical next steps.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "Enterprise SA",
+    "instructions": true,
+    "downloads": 7,
+    "reviews": 2,
+    "tags": [
+      "#sales-process"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Sales Process"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-045",
+    "title": "Discovery Follow-Up Checklist",
+    "category": "Demos",
+    "rating": 3.465,
+    "date": "2026-03-12",
+    "version": "v3.0",
+    "creators": "Robin G.",
+    "description": "A field-tested checklist and reusable prompts for a common customer workflow.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "SA Manager",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#demos"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Demos"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-044",
+    "title": "Competitive Win-Loss Debrief",
+    "category": "Technical Guidance",
+    "rating": 3.4509999999999996,
+    "date": "2026-03-15",
+    "version": "v3.3",
+    "creators": "Sam P.",
+    "description": "A repeatable workflow with examples to help teams move from research to action.",
+    "purpose": "Use before customer discovery or a technical working session.",
+    "roles": "All Field Roles",
+    "instructions": true,
+    "downloads": 5,
+    "reviews": 2,
+    "tags": [
+      "#technical-guidance"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Technical Guidance"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-046",
+    "title": "Operations Readiness Review",
+    "category": "Competitive",
+    "rating": 3.427,
+    "date": "2026-02-09",
+    "version": "v3.1",
+    "creators": "Devon H.",
+    "description": "A concise template to prepare, guide, and follow up on customer conversations.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "Field SA",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#competitive"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Competitive"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-047",
+    "title": "Account Planning One-Pager",
+    "category": "Customer Research",
+    "rating": 3.3890000000000002,
+    "date": "2026-02-06",
+    "version": "v3.2",
+    "creators": "Jamie F.",
+    "description": "A structured reference to capture evidence, risks, and practical next steps.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "Specialist SA",
+    "instructions": false,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#customer-research"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Customer Research"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-049",
+    "title": "Indexing Guidance Worksheet",
+    "category": "Sales Process",
+    "rating": 3.3649999999999998,
+    "date": "2026-02-20",
+    "version": "v3.0",
+    "creators": "Sam P.",
+    "description": "A field-tested checklist and reusable prompts for a common customer workflow.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "All Field Roles",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#sales-process"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Sales Process"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-048",
+    "title": "Customer Proof Point Finder",
+    "category": "Meeting Prep",
+    "rating": 3.3509999999999995,
+    "date": "2026-02-23",
+    "version": "v3.3",
+    "creators": "Alex N.",
+    "description": "A repeatable workflow with examples to help teams move from research to action.",
+    "purpose": "Use before customer discovery or a technical working session.",
+    "roles": "Enterprise SA",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#meeting-prep"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Meeting Prep"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-050",
+    "title": "Demo Narrative Planner",
+    "category": "Technical Guidance",
+    "rating": 3.327,
+    "date": "2026-02-17",
+    "version": "v3.1",
+    "creators": "Robin G.",
+    "description": "A concise template to prepare, guide, and follow up on customer conversations.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "SA Manager",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#technical-guidance"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Technical Guidance"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-051",
+    "title": "Modernization Readiness Questions",
+    "category": "Demos",
+    "rating": 3.2889999999999997,
+    "date": "2026-01-14",
+    "version": "v3.2",
+    "creators": "Devon H.",
+    "description": "A structured reference to capture evidence, risks, and practical next steps.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "Field SA",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#demos"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Demos"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-053",
+    "title": "Query Performance Triage Notes",
+    "category": "Customer Research",
+    "rating": 3.2649999999999997,
+    "date": "2026-01-08",
+    "version": "v3.0",
+    "creators": "Alex N.",
+    "description": "A field-tested checklist and reusable prompts for a common customer workflow.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "Enterprise SA",
+    "instructions": false,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#customer-research"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Customer Research"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-052",
+    "title": "Field Adoption Tracker",
+    "category": "Competitive",
+    "rating": 3.251,
+    "date": "2026-01-11",
+    "version": "v3.3",
+    "creators": "Jamie F.",
+    "description": "A repeatable workflow with examples to help teams move from research to action.",
+    "purpose": "Use before customer discovery or a technical working session.",
+    "roles": "Specialist SA",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#competitive"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Competitive"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-054",
+    "title": "Meeting Debrief Builder",
+    "category": "Meeting Prep",
+    "rating": 3.227,
+    "date": "2026-01-05",
+    "version": "v3.1",
+    "creators": "Sam P.",
+    "description": "A concise template to prepare, guide, and follow up on customer conversations.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "All Field Roles",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#meeting-prep"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Meeting Prep"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-055",
+    "title": "Solution Design Checklist",
+    "category": "Sales Process",
+    "rating": 3.189,
+    "date": "2026-01-22",
+    "version": "v4.2",
+    "creators": "Robin G.",
+    "description": "A structured reference to capture evidence, risks, and practical next steps.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "SA Manager",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#sales-process"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Sales Process"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-057",
+    "title": "Technical Discovery Companion",
+    "category": "Demos",
+    "rating": 3.165,
+    "date": "2025-12-16",
+    "version": "v4.0",
+    "creators": "Jamie F.",
+    "description": "A field-tested checklist and reusable prompts for a common customer workflow.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "Specialist SA",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#demos"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Demos"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-056",
+    "title": "Competitive Update Brief",
+    "category": "Technical Guidance",
+    "rating": 3.1509999999999994,
+    "date": "2025-12-19",
+    "version": "v4.3",
+    "creators": "Devon H.",
+    "description": "A repeatable workflow with examples to help teams move from research to action.",
+    "purpose": "Use before customer discovery or a technical working session.",
+    "roles": "Field SA",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#technical-guidance"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Technical Guidance"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-058",
+    "title": "Customer Research Source Log",
+    "category": "Competitive",
+    "rating": 3.127,
+    "date": "2025-12-13",
+    "version": "v4.1",
+    "creators": "Alex N.",
+    "description": "A concise template to prepare, guide, and follow up on customer conversations.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "Enterprise SA",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#competitive"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Competitive"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-059",
+    "title": "Sales Qualification Prompt Pack",
+    "category": "Customer Research",
+    "rating": 3.1,
+    "date": "2025-12-10",
+    "version": "v4.2",
+    "creators": "Sam P.",
+    "description": "A structured reference to capture evidence, risks, and practical next steps.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "All Field Roles",
+    "instructions": false,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#customer-research"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Customer Research"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-060",
+    "title": "Atlas Deployment Review",
+    "category": "Meeting Prep",
+    "rating": 3.1,
+    "date": "2025-12-07",
+    "version": "v4.3",
+    "creators": "Robin G.",
+    "description": "A repeatable workflow with examples to help teams move from research to action.",
+    "purpose": "Use before customer discovery or a technical working session.",
+    "roles": "SA Manager",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#meeting-prep"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Meeting Prep"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-061",
+    "title": "Workload Fit Assessment",
+    "category": "Sales Process",
+    "rating": 3.1,
+    "date": "2025-11-24",
+    "version": "v4.0",
+    "creators": "Devon H.",
+    "description": "A field-tested checklist and reusable prompts for a common customer workflow.",
+    "purpose": "Use to keep account preparation consistent and easy to share.",
+    "roles": "Field SA",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#sales-process"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Sales Process"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-062",
+    "title": "Customer Workshop Follow-Up",
+    "category": "Technical Guidance",
+    "rating": 3.1,
+    "date": "2025-11-21",
+    "version": "v4.1",
+    "creators": "Jamie F.",
+    "description": "A concise template to prepare, guide, and follow up on customer conversations.",
+    "purpose": "Use during solution design to align stakeholders and document decisions.",
+    "roles": "Specialist SA",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#technical-guidance"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Technical Guidance"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  },
+  {
+    "id": "tool-063",
+    "title": "Field Enablement Reference",
+    "category": "Demos",
+    "rating": 3.1,
+    "date": "2025-11-18",
+    "version": "v4.2",
+    "creators": "Alex N.",
+    "description": "A structured reference to capture evidence, risks, and practical next steps.",
+    "purpose": "Use after a meeting to turn observations into clear follow-up actions.",
+    "roles": "Enterprise SA",
+    "instructions": true,
+    "downloads": 4,
+    "reviews": 2,
+    "tags": [
+      "#demos"
+    ],
+    "hackathonYears": [],
+    "githubUrl": "",
+    "githubResolved": false,
+    "categories": [
+      "Demos"
+    ],
+    "source": "demo-sample",
+    "isOldVersion": false,
+    "localStored": false
+  }
+]

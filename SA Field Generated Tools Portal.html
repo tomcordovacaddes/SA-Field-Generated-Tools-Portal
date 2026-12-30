@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="glean-text-binding" content="yjs"><script data-glean-runtime="text-binding">
+(() => {
+  const runtimeKey = Symbol.for("glean.text-binding.runtime");
+  const connectionKey = Symbol.for("glean.text-binding.connection");
+  if (window.GleanText || window[runtimeKey]) return;
+
+  // Same page-level decision as the host: the Yjs editor owns the whole page only when
+  // collaborative text editing is on and bind-text wrote its marker.
+  if (
+    window.GleanBridge?.getParams?.().get("collab") !== "1" ||
+    !document.head?.querySelector('meta[name="glean-text-binding"][content="yjs"]')
+  )
+    return;
+
+  const collaboration = window.GleanBridge?.collaboration;
+  const state = { bound: false, connection: undefined };
+  window[runtimeKey] = state;
+
+  if (collaboration && typeof collaboration.connect === "function") {
+    let connection = collaboration[connectionKey];
+    if (!connection) {
+      const originalConnect = collaboration.connect;
+      connection = {
+        connected: false,
+        doc: undefined,
+        provider: undefined,
+        bridgedDocs: new WeakSet(),
+      };
+      collaboration.connect = function (doc, ...args) {
+        if (connection.connected) {
+          if (doc === connection.doc) return connection.provider;
+          if (!connection.bridgedDocs.has(doc)) {
+            const { Y } = collaboration;
+            const bridgeOrigin = Symbol("glean-text-doc-bridge");
+            const textDoc = connection.doc;
+            Y.applyUpdate(doc, Y.encodeStateAsUpdate(textDoc), bridgeOrigin);
+            Y.applyUpdate(textDoc, Y.encodeStateAsUpdate(doc), bridgeOrigin);
+            textDoc.on("update", (update, origin) => {
+              if (origin !== bridgeOrigin) {
+                Y.applyUpdate(doc, update, bridgeOrigin);
+              }
+            });
+            doc.on("update", (update, origin) => {
+              if (origin !== bridgeOrigin) {
+                Y.applyUpdate(textDoc, update, bridgeOrigin);
+              }
+            });
+            connection.bridgedDocs.add(doc);
+          }
+          return connection.provider;
+        }
+
+        const provider = Reflect.apply(originalConnect, this, [doc, ...args]);
+        connection.connected = true;
+        connection.doc = doc;
+        connection.provider = provider;
+        return provider;
+      };
+      Object.defineProperty(collaboration, connectionKey, {
+        value: connection,
+      });
+    }
+    state.connection = connection;
+  }
+
+  const start = () => {
+    if (state.bound) return;
+    state.bound = true;
+
+    const allFields = Array.from(
+      document.querySelectorAll("[data-glean-edit-id]"),
+    );
+
+    if (!collaboration || typeof collaboration.connect !== "function") return;
+
+    if (!state.connection?.connected) {
+      collaboration.connect(new collaboration.Y.Doc());
+    }
+
+    const { doc, provider } = state.connection;
+    if (!doc || !provider) return;
+
+    const { Y } = collaboration;
+    const text = doc.getMap("glean:text");
+    const textSource = doc.getMap("glean:textSource");
+    const localOrigin = Symbol("glean-text-input");
+    const seedOrigin = Symbol("glean-text-seed");
+    const editIdOf = (field) => field.getAttribute("data-glean-edit-id");
+    // The nearest non-empty data-glean-id, as comment anchors record it.
+    const stableHostIdOf = (field) => {
+      for (let node = field; node && node !== document.body; node = node.parentElement) {
+        const id = node.getAttribute("data-glean-id");
+        if (id) return id;
+      }
+      return undefined;
+    };
+    const boundIds = new Set();
+    const fields = allFields.filter((field) => {
+      const id = editIdOf(field);
+      if (
+        !id ||
+        boundIds.has(id) ||
+        field.closest(
+          "a, button, input, select, textarea, [data-skip-annotation]",
+        )
+      )
+        return false;
+      boundIds.add(id);
+      return true;
+    });
+    const leafFields = new Set(
+      fields.filter((field) => !field.querySelector("*")),
+    );
+    const isLeaf = (field) => leafFields.has(field);
+    let undoManager;
+
+    window.GleanText = { doc, provider };
+
+    const observedTexts = new WeakMap();
+    const safeBlockHtml = (html) => {
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      const allowed = new Set(
+        "b strong i em u s mark small sub sup code span a br abbr cite q time kbd var del ins".split(
+          " ",
+        ),
+      );
+      for (const element of template.content.querySelectorAll("*")) {
+        if (!allowed.has(element.tagName.toLowerCase())) return undefined;
+        for (const attribute of [...element.attributes]) {
+          const name = attribute.name.toLowerCase();
+          if (name.startsWith("on")) return undefined;
+          if (name === "href" || name === "src") {
+            const value = attribute.value.trim();
+            if (value.startsWith("#")) continue;
+            try {
+              const protocol = new URL(value, document.baseURI).protocol;
+              if (!["http:", "https:", "mailto:"].includes(protocol))
+                return undefined;
+            } catch {
+              return undefined;
+            }
+          }
+        }
+      }
+      return template.innerHTML;
+    };
+    const sourceDefaults = new Map();
+    for (const field of fields) {
+      const id = editIdOf(field);
+      const value = isLeaf(field)
+        ? (field.textContent ?? "")
+        : safeBlockHtml(field.innerHTML);
+      if (value !== undefined) sourceDefaults.set(id, value);
+    }
+    const textOffset = (field, node, offset) => {
+      if (node !== field && !field.contains(node)) return undefined;
+      const range = document.createRange();
+      range.selectNodeContents(field);
+      range.setEnd(node, offset);
+      return range.toString().length;
+    };
+    const transformOffset = (offset, delta) => {
+      let oldPosition = 0;
+      let transformed = offset;
+      for (const operation of delta) {
+        if (typeof operation.retain === "number")
+          oldPosition += operation.retain;
+        if (typeof operation.insert === "string" && oldPosition <= offset) {
+          transformed += operation.insert.length;
+        }
+        if (typeof operation.delete === "number") {
+          if (oldPosition < offset) {
+            const removedBeforeOffset = Math.min(
+              operation.delete,
+              offset - oldPosition,
+            );
+            transformed -= removedBeforeOffset;
+          }
+          oldPosition += operation.delete;
+        }
+      }
+      return Math.max(0, transformed);
+    };
+    const isStaleField = (id) =>
+      sourceDefaults.has(id) &&
+      textSource.has(id) &&
+      textSource.get(id) !== sourceDefaults.get(id);
+    // A map key keeps one value, so editors that each create their own Y.Text
+    // for a field's first edit lose all but one container and the text typed
+    // into the rest. The seed is written under a client ID derived from the
+    // field, its default and the entry it replaces, so every editor writes the
+    // same Yjs items, which merge, and their edits land in one shared Y.Text.
+    // IDs in [2^52, 2^53) stay clear of random 32-bit client IDs.
+    const seedClientId = (key) => {
+      let h1 = 0xdeadbeef;
+      let h2 = 0x41c6ce57;
+      for (let i = 0; i < key.length; i++) {
+        const code = key.charCodeAt(i);
+        h1 = Math.imul(h1 ^ code, 2654435761);
+        h2 = Math.imul(h2 ^ code, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
+      h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507);
+      h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return ((h2 & 0xfffff) + 0x100000) * 2 ** 32 + (h1 >>> 0);
+    };
+    const seedField = (field, id, sourceDefault) => {
+      const replaced = [text, textSource].map((map) => {
+        const last = map._map.get(id)?.lastId;
+        return last ? [last.client, last.clock] : null;
+      });
+      const seed = new Y.Doc();
+      try {
+        seed.clientID = seedClientId(
+          JSON.stringify([id, isLeaf(field), sourceDefault, ...replaced]),
+        );
+        Y.applyUpdate(seed, Y.encodeStateAsUpdate(doc));
+        // The value and its source stamp travel as one update: a peer that saw
+        // the value without the stamp would still treat a stale field as stale
+        // and reseed over this one.
+        seed.transact(() => {
+          seed
+            .getMap("glean:text")
+            .set(id, isLeaf(field) ? new Y.Text(sourceDefault) : sourceDefault);
+          seed.getMap("glean:textSource").set(id, sourceDefault);
+        });
+        // Outside localOrigin so Undo reverts to the HTML baseline.
+        Y.applyUpdate(
+          doc,
+          Y.encodeStateAsUpdate(seed, Y.encodeStateVector(doc)),
+          seedOrigin,
+        );
+      } finally {
+        seed.destroy();
+      }
+    };
+    const renderField = (field) => {
+      const id = editIdOf(field);
+      const value = text.get(id);
+      if (value === undefined) return;
+      // A changed HTML default is not applied until an editor edits the field, so
+      // viewers keep the new default instead of the outdated stored text.
+      if (isStaleField(id)) return;
+      if (
+        isLeaf(field) &&
+        value instanceof Y.Text &&
+        field.textContent !== value.toString()
+      ) {
+        field.textContent = value.toString();
+      } else if (!isLeaf(field) && typeof value === "string") {
+        const safe = safeBlockHtml(value);
+        if (safe !== undefined && field.innerHTML !== safe)
+          field.innerHTML = safe;
+      }
+    };
+    const render = (onlyField, force = false) => {
+      for (const field of fields) {
+        if (onlyField && field !== onlyField) continue;
+        if (!force && field === document.activeElement) continue;
+        renderField(field);
+      }
+    };
+    const observeLeafText = (field) => {
+      const value = text.get(editIdOf(field));
+      const observed = observedTexts.get(field);
+      if (
+        !isLeaf(field) ||
+        !(value instanceof Y.Text) ||
+        observed?.value === value
+      )
+        return;
+      if (observed) observed.value.unobserve(observed.listener);
+      const listener = (event) => {
+        const id = editIdOf(field);
+        if (text.get(id) !== value || isStaleField(id)) return;
+        if (event.transaction.origin === localOrigin) return;
+        const next = value.toString();
+        if (field !== document.activeElement) {
+          field.textContent = next;
+          return;
+        }
+        const selection = document.getSelection();
+        const anchor =
+          selection?.anchorNode &&
+          textOffset(field, selection.anchorNode, selection.anchorOffset);
+        const focus =
+          selection?.focusNode &&
+          textOffset(field, selection.focusNode, selection.focusOffset);
+        if (anchor === undefined || focus === undefined) {
+          field.textContent = next;
+          return;
+        }
+        const anchorOffset = Math.min(
+          next.length,
+          transformOffset(anchor, event.delta),
+        );
+        const focusOffset = Math.min(
+          next.length,
+          transformOffset(focus, event.delta),
+        );
+        field.textContent = next;
+        const textNode =
+          field.firstChild ?? field.appendChild(document.createTextNode(""));
+        selection.setBaseAndExtent(
+          textNode,
+          anchorOffset,
+          textNode,
+          focusOffset,
+        );
+      };
+      observedTexts.set(field, { listener, value });
+      value.observe(listener);
+    };
+
+    const hasEditRole = () =>
+      provider.synced &&
+      ["owner", "editor"].includes(provider.connectionContext?.role) &&
+      provider.connectionContext?.canEdit === true;
+
+    const canEdit = () =>
+      hasEditRole() &&
+      document.documentElement.getAttribute(
+        "data-glean-html-annotation-mode",
+      ) === "true" &&
+      document.documentElement.getAttribute("data-glean-html-edit-tool") ===
+        "true";
+
+    const updateAccess = () => {
+      const editable = canEdit();
+      fields.forEach((field) => {
+        const id = editIdOf(field);
+        if (editable && sourceDefaults.has(id)) {
+          field.setAttribute("contenteditable", "plaintext-only");
+        } else {
+          if (field === document.activeElement && field instanceof HTMLElement)
+            field.blur();
+          field.removeAttribute("contenteditable");
+        }
+      });
+      presence?.schedule();
+    };
+
+    // Other editors' carets. The local selection is published to Yjs awareness
+    // as relative positions in the field's Y.Text, so it stays put under their
+    // edits, and is drawn into a fixed overlay while this user is in Edit mode.
+    const presence = (() => {
+      const awareness = provider.awareness;
+      if (!awareness) return;
+      const cursorKey = "glean:textCursor";
+      const fieldById = new Map(fields.map((field) => [editIdOf(field), field]));
+      let layer;
+      let frame;
+
+      const publish = () => {
+        const field = document.activeElement;
+        const selection = document.getSelection();
+        const context = provider.connectionContext;
+        let cursor = null;
+        if (canEdit() && context && isLeaf(field) && selection?.anchorNode) {
+          const value = text.get(editIdOf(field));
+          const anchor = textOffset(field, selection.anchorNode, selection.anchorOffset);
+          const head = textOffset(field, selection.focusNode, selection.focusOffset);
+          if (
+            value instanceof Y.Text &&
+            anchor !== undefined &&
+            head !== undefined &&
+            field.textContent === value.toString()
+          ) {
+            const at = (index) =>
+              Y.relativePositionToJSON(
+                Y.createRelativePositionFromTypeIndex(value, index),
+              );
+            cursor = {
+              id: editIdOf(field),
+              anchor: at(anchor),
+              head: at(head),
+              name: context.userName,
+              color: context.userColor,
+              // Lets the host's presence avatars scroll to this caret, revealing its stable host first when a
+              // viewer's page hides or has not rendered the field.
+              userId: context.userId,
+              hostId: stableHostIdOf(field),
+            };
+          }
+        }
+        const current = awareness.getLocalState()?.[cursorKey] ?? null;
+        if (JSON.stringify(current) !== JSON.stringify(cursor))
+          awareness.setLocalStateField(cursorKey, cursor);
+      };
+
+      // Leaf fields hold only text nodes, so a text index maps straight to one.
+      const pointAt = (field, index) => {
+        for (const node of field.childNodes) {
+          if (node.nodeType !== Node.TEXT_NODE) continue;
+          if (index <= node.length) return [node, index];
+          index -= node.length;
+        }
+        return [field, field.childNodes.length];
+      };
+      const indexOf = (value, position) => {
+        const absolute = Y.createAbsolutePositionFromRelativePosition(
+          Y.createRelativePositionFromJSON(position),
+          doc,
+        );
+        return absolute?.type === value ? absolute.index : undefined;
+      };
+      const ensureLayer = () => {
+        if (layer) return layer;
+        const host = document.createElement("div");
+        host.setAttribute("data-skip-annotation", "");
+        host.setAttribute("aria-hidden", "true");
+        host.style.cssText =
+          "all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483647";
+        const shadow = host.attachShadow({ mode: "open" });
+        shadow.innerHTML = `<style>
+          div { position: absolute; }
+          .selection { opacity: .2; }
+          .caret { width: 2px; }
+          .label { position: absolute; bottom: 100%; left: -1px; padding: 1px 4px;
+            border-radius: 3px; color: #fff; font: 11px/14px system-ui, sans-serif;
+            white-space: nowrap; }
+        </style>`;
+        layer = document.createElement("div");
+        layer.style.cssText = "position:absolute;inset:0";
+        shadow.append(layer);
+        document.body.append(host);
+        return layer;
+      };
+      const render = () => {
+        layer?.replaceChildren();
+        if (!canEdit()) return;
+        for (const [clientId, state] of awareness.getStates()) {
+          const cursor = state?.[cursorKey];
+          if (clientId === awareness.clientID || !cursor) continue;
+          try {
+            const field = fieldById.get(cursor.id);
+            const value = field && text.get(cursor.id);
+            if (!isLeaf(field) || !(value instanceof Y.Text)) continue;
+            const anchor = indexOf(value, cursor.anchor);
+            const head = indexOf(value, cursor.head);
+            if (anchor === undefined || head === undefined) continue;
+            // Carets inside scrolled or clipped containers stay inside them.
+            const clip = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+            for (let element = field.parentElement; element; element = element.parentElement) {
+              if (getComputedStyle(element).overflow === "visible") continue;
+              const rect = element.getBoundingClientRect();
+              clip.left = Math.max(clip.left, rect.left);
+              clip.top = Math.max(clip.top, rect.top);
+              clip.right = Math.min(clip.right, rect.right);
+              clip.bottom = Math.min(clip.bottom, rect.bottom);
+            }
+            // Peer-controlled: only ever assigned through backgroundColor, which
+            // rejects anything but a color, so it cannot add declarations or URLs.
+            const color = (typeof cursor.color === "string" && cursor.color) || "#2563eb";
+            const draw = (rect, className) => {
+              const left = Math.max(rect.left, clip.left);
+              const top = Math.max(rect.top, clip.top);
+              const right = Math.min(rect.right, clip.right);
+              const bottom = Math.min(rect.bottom, clip.bottom);
+              if (right <= left || bottom <= top) return;
+              const box = document.createElement("div");
+              box.className = className;
+              box.style.cssText = `left:${left}px;top:${top}px;width:${right - left}px;height:${bottom - top}px`;
+              box.style.backgroundColor = color;
+              ensureLayer().append(box);
+              return box;
+            };
+            const range = document.createRange();
+            range.setStart(...pointAt(field, Math.min(anchor, head)));
+            range.setEnd(...pointAt(field, Math.max(anchor, head)));
+            for (const rect of range.getClientRects()) draw(rect, "selection");
+            range.setStart(...pointAt(field, head));
+            range.collapse(true);
+            // An empty field has no text rect; stand at its start edge instead.
+            const at = range.getClientRects()[0] ?? field.getBoundingClientRect();
+            const marker = draw(
+              { left: at.left, top: at.top, right: at.left + 2, bottom: at.bottom },
+              "caret",
+            );
+            if (!marker) continue;
+            const label = document.createElement("span");
+            label.className = "label";
+            label.textContent = cursor.name || "Collaborator";
+            label.style.backgroundColor = color;
+            marker.append(label);
+          } catch {
+            // A peer's cursor may be malformed or refer to text that no longer exists.
+          }
+        }
+      };
+      const schedule = () => {
+        frame ??= requestAnimationFrame(() => {
+          frame = undefined;
+          publish();
+          render();
+        });
+      };
+      awareness.on("change", schedule);
+      for (const type of ["selectionchange", "focusin", "focusout", "scroll"])
+        document.addEventListener(type, schedule, true);
+      window.addEventListener("resize", schedule);
+      return { schedule };
+    })();
+
+    fields.forEach((field) => {
+      field.addEventListener("input", () => {
+        if (!canEdit()) return;
+        const id = editIdOf(field);
+        const next = isLeaf(field)
+          ? (field.textContent ?? "")
+          : safeBlockHtml(field.innerHTML);
+        if (next === undefined) {
+          render();
+          return;
+        }
+        const sourceDefault = sourceDefaults.get(id);
+        let current = text.get(id);
+        if (current === undefined || isStaleField(id)) {
+          if (next === sourceDefault) return;
+          if (sourceDefault !== undefined) {
+            seedField(field, id, sourceDefault);
+            current = text.get(id);
+          }
+        } else if (!textSource.has(id) && sourceDefault !== undefined) {
+          doc.transact(() => {
+            textSource.set(id, sourceDefault);
+          }, seedOrigin);
+        }
+        doc.transact(() => {
+          if (current === undefined) {
+            text.set(id, isLeaf(field) ? new Y.Text(next) : next);
+            return;
+          }
+          if (!isLeaf(field)) {
+            text.set(id, next);
+            return;
+          }
+          if (!(current instanceof Y.Text)) return;
+
+          const previous = current.toString();
+          let prefix = 0;
+          while (
+            prefix < previous.length &&
+            prefix < next.length &&
+            previous[prefix] === next[prefix]
+          ) {
+            prefix += 1;
+          }
+
+          let suffix = 0;
+          while (
+            suffix < previous.length - prefix &&
+            suffix < next.length - prefix &&
+            previous[previous.length - 1 - suffix] ===
+              next[next.length - 1 - suffix]
+          ) {
+            suffix += 1;
+          }
+
+          const removed = previous.length - prefix - suffix;
+          const inserted = next.slice(prefix, next.length - suffix);
+          if (removed > 0) current.delete(prefix, removed);
+          if (inserted.length > 0) current.insert(prefix, inserted);
+        }, localOrigin);
+      });
+      field.addEventListener("keydown", (event) => {
+        if (canEdit() && undoManager && (event.metaKey || event.ctrlKey)) {
+          const key = event.key.toLowerCase();
+          if (key === "z") {
+            event.preventDefault();
+            if (event.shiftKey) undoManager.redo();
+            else undoManager.undo();
+            return;
+          }
+          if (key === "y") {
+            event.preventDefault();
+            undoManager.redo();
+            return;
+          }
+        }
+        if (event.key === "Enter") {
+          event.preventDefault();
+          field.blur();
+        }
+      });
+      field.addEventListener("blur", () => render(field, true));
+      field.addEventListener("paste", (event) => {
+        if (!canEdit()) return;
+        event.preventDefault();
+        const value = event.clipboardData?.getData("text/plain") ?? "";
+        document.execCommand("insertText", false, value);
+      });
+    });
+
+    fields.forEach(observeLeafText);
+    text.observeDeep((_events, transaction) => {
+      fields.forEach(observeLeafText);
+      if (
+        transaction.origin !== localOrigin &&
+        transaction.origin !== seedOrigin
+      ) {
+        render(undefined, transaction.origin === undoManager);
+      }
+      presence?.schedule();
+    });
+    // Untouched fields render from HTML defaults and are seeded lazily on edit,
+    // so viewing an artifact never writes to Yjs or triggers a version bump.
+    const initialize = () => {
+      if (!provider.synced) return;
+      undoManager ??= new Y.UndoManager(text, {
+        trackedOrigins: new Set([localOrigin]),
+      });
+      render();
+    };
+    provider.on("sync", (synced) => {
+      if (synced) initialize();
+      updateAccess();
+    });
+    provider.on("connection-context", () => {
+      initialize();
+      updateAccess();
+    });
+
+    if (provider.synced) initialize();
+    updateAccess();
+    new MutationObserver(updateAccess).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: [
+        "data-glean-html-annotation-mode",
+        "data-glean-html-edit-tool",
+      ],
+    });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start, { once: true });
+  } else {
+    start();
+  }
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="glean-artifact-type" content="web_design">
+<meta name="glean-artifact-type" content="dashboards">
+<title>SA Field Generated Tools Portal v 3.17</title>
+<style>
+:root {
+  color-scheme: dark;
+  --ink: #001e2b;
+  --ink-2: #102a35;
+  --ink-3: #173640;
+  --ink-4: #24444e;
+  --green: #00ed64;
+  --button-green: #00c853;
+  --danger-on-green: #7c0711;
+  --green-dim: var(--green);
+  --forest: #00684a;
+  --paper: #f7faf9;
+  --white: #ffffff;
+  --muted: #c2d0cc;
+  --line: #35515b;
+  --blue: #62b4ff;
+  --yellow: #f7c948;
+  --red: #ff8a8a;
+  --font: Arial, Helvetica, sans-serif;
+  --display: Georgia, 'Times New Roman', serif;
+  --mono: 'Source Code Pro', 'Courier New', monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ink); color: var(--paper); font: 16px/1.5 var(--font); }
+a { color: var(--blue); text-decoration: none; }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+.shell { max-width: 1480px; margin: 0 auto; padding: 20px 26px 54px; }
+.topbar { display: flex; align-items: center; gap: 22px; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 2px 0 15px; }
+.db-banner { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #ffb020; border-radius: 8px; background: #3a2a10; color: #ffe7b8; font-size: 14px; line-height: 1.4; }
+.db-banner strong { display: block; margin-bottom: 2px; color: #fff4dc; letter-spacing: .02em; }
+.db-banner[hidden] { display: none; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--white); font-size: 17px; font-weight: 700; white-space: nowrap; }
+.leaf { width: 13px; height: 21px; display: inline-block; background: var(--green); border-radius: 100% 0 100% 0; transform: rotate(-12deg); position: relative; flex: 0 0 auto; }
+.leaf:after { content: ''; position: absolute; width: 1px; height: 13px; background: var(--forest); left: 6px; top: 4px; transform: rotate(28deg); }
+.nav { display: flex; align-items: center; gap: 19px; color: var(--muted); font-size: 14px; }
+.nav .selected { color: var(--white); font-weight: 700; }
+.user { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.avatar { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 50%; background: var(--green); color: var(--ink); font-size: 13px; font-weight: 700; }
+.modebar { display: flex; align-items: center; gap: 10px; justify-content: flex-end; padding: 13px 0 16px; }
+.mode-label, .eyebrow, .mono, .badge, .category, .stat-label, .table th, .field label, .file-name, 
+.resizable-table { table-layout: fixed; }
+.resizable-header { position: relative; padding-right: 16px !important; }
+.column-grip { position: absolute; z-index: 4; top: 0; right: -2px; width: 10px; height: 100%; min-height: 28px; padding: 0; border: 0; background: transparent; cursor: col-resize; touch-action: none; }
+.column-grip::after { content: ""; position: absolute; top: 24%; right: 4px; width: 1px; height: 52%; background: var(--line); }
+.column-grip:hover::after, .column-grip:focus-visible::after { width: 2px; background: var(--green); }
+.panel, .admin-panel { overflow-x: auto; }
+.page-readout { font-family: var(--mono); letter-spacing: .035em; }
+.mode-label { font-size: 12px; text-transform: uppercase; color: var(--muted); }
+.mode-switch { display: inline-flex; gap: 4px; background: var(--ink-2); border: 1px solid var(--line); border-radius: 7px; padding: 3px; }
+.mode-switch button { color: var(--muted); background: transparent; border: 0; border-radius: 5px; padding: 7px 14px; font-size: 14px; font-weight: 700; }
+.mode-switch button[aria-pressed="true"] { color: var(--ink); background: var(--green); }
+.admin-only[hidden] { display: none !important; }
+.shell > section + section { margin-top: 40px; }
+.intro { display: flex; justify-content: space-between; align-items: end; gap: 24px; padding: 22px 0 26px; }
+.eyebrow { margin: 0 0 7px; color: var(--green); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.field-tested { font-size: 22px; line-height: 1.35; letter-spacing: .06em; margin-bottom: 10px; }
+h1,h2,h3,h4,h5,p { margin-top: 0; }
+h1 { margin-bottom: 10px; color: var(--white); font: 400 clamp(36px, 4.5vw, 54px)/1.08 var(--display); letter-spacing: -.025em; text-transform: uppercase; }
+.intro-copy { margin: 0; color: var(--muted); font-size: 15px; max-width: 680px; }
+.primary, .outline, .icon-button, .page-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 6px; font-size: 13px; font-weight: 700; }
+.primary { color: var(--ink); background: var(--green); border: 1px solid var(--green); padding: 10px 14px; }
+.outline { color: var(--white); background: transparent; border: 1px solid #6b858e; padding: 9px 12px; }
+
+.action-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin: 30px auto 38px; padding: 8px 0; }
+.action-row .primary { min-width: 220px; min-height: 42px; }
+.report-status { margin: 0 0 18px; min-height: 16px; color: var(--muted); font-size: 12px; }
+.table-sort-hint { margin: 4px 0 8px; color: var(--muted); font-size: 11px; }
+.admin-dashboard { margin-top: 40px; }
+.admin-overview-grid { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); grid-auto-rows: minmax(min-content,auto); align-items: stretch; align-content: start; gap: 20px; }
+.admin-panel { min-width: 0; align-self: stretch; background: var(--ink-2); border: 1px solid var(--line); border-radius: 9px; padding: 16px; }
+.admin-panel h3 { color: var(--green); font-size: 18px; margin: 0 0 8px; text-transform: uppercase; }
+.admin-panel-note { color: var(--muted); font-size: 12px; margin: 0 0 12px; }
+.usage-chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.usage-chart-head h3 { margin-bottom: 4px; }
+.usage-range { display: grid; gap: 4px; color: var(--muted); font: 11px var(--mono); text-transform: uppercase; }
+.usage-range select { color: var(--white); background: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font: 13px var(--font); text-transform: none; }
+.usage-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 10px 0 12px; color: var(--muted); font-size: 11px; }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--series-color); }
+.usage-row { display: grid; grid-template-columns: 104px minmax(0,1fr); align-items: end; gap: 9px; margin: 9px 0; }
+.usage-label { display: grid; grid-template-columns: 9px minmax(0,1fr); align-items: start; gap: 6px; color: var(--muted); font-size: 11px; }
+.usage-label strong { display: block; color: var(--white); font-size: 12px; }
+.usage-total { display: block; color: var(--muted); font: 11px var(--mono); margin-top: 3px; }
+.usage-points { display: grid; grid-template-columns: repeat(var(--points),minmax(0,1fr)); align-items: end; gap: 3px; min-width: 0; border-bottom: 1px solid var(--line); }
+.usage-point { height: 88px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; }
+.usage-value { color: var(--muted); font: 10px var(--mono); line-height: 1; white-space: nowrap; }
+.usage-bar { width: min(24px,70%); height: var(--bar-height); min-height: 3px; border-radius: 3px 3px 0 0; background: var(--series-color); }
+.usage-axis { display: grid; grid-template-columns: 104px minmax(0,1fr); gap: 9px; margin-top: 5px; }
+.usage-axis-labels { display: grid; grid-template-columns: repeat(var(--points),minmax(0,1fr)); gap: 3px; text-align: center; color: var(--muted); font: 10px var(--mono); }
+.usage-footnote { color: var(--muted); font-size: 11px; margin: 11px 0 0; }
+.usage-chart { overflow-x: auto; }
+.upload-series { --series-color: var(--green); }
+.download-series { --series-color: var(--blue); }
+.access-series { --series-color: var(--yellow); }
+.admin-queue { width: max-content; min-width: 100%; table-layout: fixed; border-collapse: collapse; }
+.admin-queue th, .admin-queue td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.admin-queue th { color: var(--green); font: 700 11px var(--mono); text-transform: uppercase; }
+.admin-queue td { color: var(--muted); }
+.admin-queue td:first-child { color: var(--white); font-weight: 700; }
+.queue-status { color: var(--yellow); font-weight: 700; }
+.health-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 12px; }
+.health-item { background: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 10px; }
+.health-item strong { display: block; color: var(--green); font: 700 20px var(--mono); }
+.health-item span { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
+.admin-activity { display: grid; gap: 9px; }
+.activity-row { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 8px; color: var(--muted); font-size: 12px; }
+.activity-row strong { color: var(--white); }
+.stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); width: 66.6667%; gap: 8px; margin: 0 auto 30px; }
+.stat { background: var(--ink-2); border: 1px solid var(--line); border-radius: 8px; padding: 11px 14px; text-align: center; }
+.stat strong { display: block; color: var(--green); font: 700 22px/1.2 var(--mono); }
+.stat-label { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; margin-top: 4px; }
+.sort-control { color: var(--muted); font-size: 13px; }
+.tag-filter-section { margin: 18px 0 22px; }
+.tag-filter-title { margin: 0 0 8px; color: var(--green); font-size: 13px; letter-spacing: .06em; }
+.category-row { display: flex; align-items: center; flex-wrap: nowrap; gap: 7px; overflow-x: auto; padding: 5px 0 8px; scrollbar-width: thin; }
+.top-tags-box { display: inline-flex; align-items: center; flex: 0 0 auto; gap: 7px; padding: 3px 6px; border: 1px solid color-mix(in srgb, var(--green) 35%, var(--line)); border-radius: 10px; background: color-mix(in srgb, var(--green) 6%, var(--ink-2)); }
+.top-tags-title { flex: 0 0 auto; color: var(--green); font: 700 10px var(--mono); letter-spacing: .04em; text-transform: none; }
+.top-tag-buttons { display: inline-flex; align-items: center; gap: 6px; }
+.category { flex: 0 0 auto; color: var(--muted); background: var(--ink-2); border: 1px solid var(--line); border-radius: 999px; padding: 7px 10px; font-size: 12px; cursor: pointer; }
+.category[aria-pressed="true"] { color: var(--ink); border-color: var(--green); background: var(--green); }
+.table th.sortable-header, .admin-queue th.sortable-header, .leader-table th.sortable-header, .review-check-table th.sortable-header { cursor: pointer; }
+.table th.sortable-header::after, .admin-queue th.sortable-header::after, .leader-table th.sortable-header::after, .review-check-table th.sortable-header::after { content: attr(data-sort-indicator); margin-left: 5px; color: var(--muted); }
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 30px 0 18px; }
+.section-head h2 { margin: 0; color: var(--green); font-size: 22px; letter-spacing: .01em; text-transform: uppercase; }
+.section-head p { color: var(--muted); font-size: 12px; margin: 0; }
+.carousel { display: grid; grid-template-columns: 38px minmax(0,1fr) 38px; gap: 10px; align-items: center; }
+.arrow { width: 36px; height: 36px; display: grid; place-items: center; background: var(--ink-2); color: var(--green); border: 1px solid var(--line); border-radius: 50%; font-size: 22px; line-height: 1; }
+.arrow:hover { background: var(--button-green); color: var(--ink); border-color: var(--button-green); }
+.carousel-window { overflow: hidden; min-width: 0; }
+.carousel-track { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.tool-card { min-width: 0; background: var(--ink-2); border: 1px solid var(--line); border-radius: 8px; padding: 13px; }
+.tool-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tool-symbol { width: 29px; height: 29px; flex: 0 0 auto; border-radius: 7px; display: grid; place-items: center; background: #204939; color: var(--green); font-weight: 700; }
+.badge { color: var(--green); font-size: 11px; text-transform: uppercase; }
+.tool-card h3 { color: var(--white); margin: 10px 0 5px; font-size: 17px; line-height: 1.3; }
+.tool-card p { color: var(--muted); font-size: 12px; line-height: 1.45; min-height: 31px; margin: 0 0 8px; }
+.tool-metrics { display: flex; flex-wrap: wrap; gap: 7px 10px; color: var(--muted); font-size: 11px; }
+.stars { color: var(--yellow); font-weight: 700; }
+.card-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--line); margin-top: 9px; padding-top: 8px; }
+.card-owner { color: var(--muted); font-size: 11px; }
+.download-link { border: 0; padding: 0; background: transparent; color: var(--green); font-size: 12px; font-weight: 700; }
+.carousel-count { color: var(--muted); font-size: 11px; text-align: center; margin: 8px 0 0; }
+.content-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(280px,.82fr); align-items: stretch; gap: 20px; margin-top: 40px; }
+.panel { min-width: 0; background: var(--ink-2); border: 1px solid var(--line); border-radius: 9px; padding: 17px; }
+.panel h2 { color: var(--green); font-size: 20px; margin: 0 0 13px; text-transform: uppercase; }
+.panel-sub { color: var(--muted); font-size: 12px; margin: -6px 0 10px; }
+.leader-table, .table { width: max-content; min-width: 100%; table-layout: fixed; border-collapse: collapse; }
+.leader-table th, .leader-table td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.leader-table th { color: var(--green); font-size: 11px; text-transform: uppercase; }
+.leader-table td:first-child { color: var(--white); font-weight: 700; font-size: 13px; }
+.leader-table td:last-child { color: var(--muted); }
+.theme { display: grid; grid-template-columns: minmax(90px, .8fr) 1.4fr 25px; align-items: center; gap: 8px; margin: 11px 0; color: var(--muted); font-size: 12px; }
+.theme-track { height: 7px; background: var(--ink-4); border-radius: 8px; overflow: hidden; }
+.theme-fill { width: var(--width); height: 100%; background: var(--green); border-radius: inherit; }
+.theme-count { color: var(--white); text-align: right; font: 700 12px var(--mono); }
+.theme-note { color: var(--muted); font-size: 11px; margin: 10px 0 0; }
+.inventory { margin-top: 40px; }
+.inventory > .section-head { margin-top: 0; }
+.inventory-note { color: var(--muted); font-size: 12px; margin: 0 0 14px; }
+.table-scroll { max-height: 50vh; overflow: auto; border: 1px solid var(--line); border-radius: 7px; scrollbar-color: var(--green) var(--ink-2); }
+.table { width: max-content; min-width: 100%; table-layout: fixed; }
+.table th { position: sticky; top: 0; z-index: 2; color: var(--green); background: var(--ink-3); text-align: left; text-transform: uppercase; font-size: 14px; line-height: 1.35; padding: 12px 10px; border-bottom: 1px solid var(--line); }
+.table td { color: var(--muted); background: var(--ink-2); text-align: left; vertical-align: top; font-size: 12px; padding: 9px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.table th, .table td { white-space: normal; overflow-wrap: anywhere; word-break: normal; }
+.table td:nth-child(3) { color: var(--white); font-weight: 700; font-size: 13px; }
+body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb, var(--red) 22%, var(--ink-2)); }
+.selection-box { width: 16px; height: 16px; accent-color: var(--green); }
+.danger-button { color: var(--white); background: var(--green); border: 1px solid var(--green); border-radius: 6px; padding: 8px 11px; font-size: 12px; font-weight: 800; }
+.delete-dialog { width: min(420px,100%); max-height: min(90vh,420px); overflow: auto; padding: 23px; background: var(--ink-2); color: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 24px 72px color-mix(in srgb, var(--ink) 55%, transparent); text-align: center; }
+.delete-dialog h2 { margin: 0 0 12px; color: var(--green); font-size: 18px; text-transform: uppercase; }
+.delete-confirmation-copy { margin: 0; color: var(--paper); font-size: 19px; font-weight: 800; line-height: 1.35; }
+.delete-selection-summary { margin: 9px 0 0; color: var(--muted); font-size: 12px; }
+.delete-modal-note { margin: 8px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.delete-modal-actions { display: flex; justify-content: center; gap: 12px; margin-top: 19px; }
+.delete-modal-actions button { min-width: 82px; }
+.delete-modal-actions #confirm-delete:disabled { opacity: .45; cursor: not-allowed; }
+.delete-modal-overlay { z-index: 1100; }
+.pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 11px 0 0; }
+.page-controls { display: flex; align-items: center; gap: 5px; }
+.page-button { color: var(--muted); background: var(--ink-2); border: 1px solid var(--line); padding: 7px 10px; }
+.page-button.current { color: var(--ink); background: var(--green); border-color: var(--green); }
+.page-button:disabled { opacity: .45; cursor: default; }
+.page-readout { color: var(--muted); font-size: 11px; }
+.modal-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: color-mix(in srgb, var(--ink) 82%, transparent); }
+.modal-overlay[hidden] { display: none; }
+.modal-dialog { width: min(760px, 100%); max-height: 90vh; overflow: auto; background: var(--ink-2); color: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 24px 72px color-mix(in srgb, var(--ink) 55%, transparent); padding: 20px; }
+.modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 5px; }
+.modal-head h2 { margin: 0; color: var(--green); font-size: 24px; text-transform: uppercase; }
+.modal-close { width: 34px; height: 34px; flex: 0 0 auto; display: grid; place-items: center; color: var(--muted); background: var(--ink); border: 1px solid var(--line); border-radius: 6px; font-size: 22px; }
+.upload-panel { margin: 0; border: 0; padding: 0; background: transparent; }
+.upload-panel h2 { margin-bottom: 4px; }
+.upload-help { color: var(--muted); font-size: 12px; margin: 0 0 20px; }
+.field-note { color: var(--muted); font-size: 11px; margin: 7px 0 0; }
+.field .short-description { height: 38px; }
+.upload-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px 18px; }
+.field { min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+.field.upload-incomplete-highlight, .role-field.upload-incomplete-highlight { outline: 2px solid var(--red); outline-offset: 4px; border-radius: 8px; }
+.attachment-section.upload-incomplete-highlight { outline: 2px solid var(--red); outline-offset: 3px; border-color: var(--red); }
+.field label { display: block; color: var(--green); font-size: 11px; text-transform: uppercase; margin-bottom: 8px; }
+.modal-overlay .field > label, .modal-overlay .review-label { font-weight: 700; }
+.field input, .field textarea { width: 100%; background: var(--ink); color: var(--white); border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; font-size: 13px; }
+.field input::placeholder, .field textarea::placeholder { color: #8fa39d; }
+.field textarea { min-height: 62px; resize: vertical; }
+.file-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; }
+.file-name { color: var(--muted); font-size: 11px; }
+.upload-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 18px; margin-top: 0; }
+.status { min-height: 18px; color: var(--green-dim); font-size: 12px; }
+.policy { margin-top: 40px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); font-size: 12px; }
+.policy strong { color: var(--green); }
+.footer { color: var(--muted); margin-top: 18px; font-size: 11px; }
+@media (max-width: 850px) {
+  .shell { padding: 16px 14px 40px; }
+  .nav { gap: 10px; }
+  .content-grid, .admin-overview-grid { grid-template-columns: 1fr; }
+  .carousel-track { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .carousel-track .tool-card:nth-child(3) { display: none; }
+}
+@media (max-width: 590px) {
+  .topbar { flex-wrap: wrap; gap: 12px; }
+  .nav { order: 3; width: 100%; justify-content: space-between; }
+  .intro { align-items: flex-start; flex-direction: column; }
+  .modebar { justify-content: space-between; }
+  .stats { width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .usage-row, .usage-axis { min-width: 560px; }
+  .usage-row { grid-template-columns: 92px minmax(0,1fr); gap: 6px; }
+  .usage-axis { grid-template-columns: 92px minmax(0,1fr); gap: 6px; }
+  .usage-value { font-size: 9px; }
+  .carousel { grid-template-columns: 30px minmax(0,1fr) 30px; gap: 5px; }
+  .arrow { width: 29px; height: 29px; }
+  .carousel-track { grid-template-columns: 1fr; }
+  .carousel-track .tool-card:nth-child(2), .carousel-track .tool-card:nth-child(3) { display: none; }
+  .upload-grid { grid-template-columns: 1fr; }
+  .field.full { grid-column: auto; }
+  .upload-footer { align-items: flex-start; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+@media print {
+  @page { size: 11in 8.5in; margin: 0.5in; }
+  body { margin: 0; padding: 0; background: #fff; color: #001e2b; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .shell { max-width: 100%; padding: 0; }
+  .table-scroll { max-height: none; overflow: visible; }
+  .table, .leader-table, .admin-queue, .review-check-table { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; font-size: 7pt !important; }
+  .table colgroup col, .leader-table colgroup col, .admin-queue colgroup col, .review-check-table colgroup col { width: auto !important; }
+  .table th, .table td, .leader-table th, .leader-table td, .admin-queue th, .admin-queue td, .review-check-table th, .review-check-table td { font-size: 7pt !important; padding: 3px !important; overflow-wrap: anywhere !important; }
+  .table thead, .leader-table thead, .admin-queue thead, .review-check-table thead { display: table-header-group; }
+  .table tr, .leader-table tr, .admin-queue tr, .review-check-table tr { break-inside: avoid; }
+  .admin-overview-grid { grid-template-columns: 1.2fr 1fr !important; gap: 8px !important; }
+  .admin-dashboard { display: block !important; }
+  .admin-panel, .panel, .tool-card, .stat { background: #fff !important; color: #001e2b !important; border-color: #9aaba7 !important; }
+  .admin-panel h3, .panel h2, .section-head h2, .stat strong, .tool-card h3 { color: #00684a !important; }
+  .admin-panel-note, .panel-sub, .activity-row, .health-item span, .tool-card p, .card-owner, .stat-label { color: #001e2b !important; }
+  .tool-name-link, .table .download-link { display: inline !important; color: #001e2b !important; background: transparent !important; padding: 0 !important; border: 0 !important; text-decoration: none !important; }
+  .column-grip, .pagination, .action-row, .report-status, .modebar, .danger-button { display: none !important; }
+  .category-row { overflow: visible !important; }
+  .category-row > .category { display: none !important; }
+  .top-tags-box, .top-tag-buttons { display: inline-flex !important; }
+  .table th.admin-only, .table td.admin-only { display: none !important; }
+  .delete-modal-overlay { display: none !important; }
+  .table th, .table td { position: static; color: #001e2b; background: #fff; padding: 4px; }
+  .topbar, .panel, .tool-card, .stat, .admin-panel, .table-scroll, .policy, .modal-dialog { break-inside: avoid; }
+  .arrow, .mode-switch, .file-actions, .primary, .outline, .pagination { display: none !important; }
+  .carousel-track { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+
+
+
+.inventory-title-row { margin-top: 0; margin-bottom: 18px; }
+.inventory-title-row .danger-button { margin-left: auto; flex: 0 0 auto; }
+#delete-selected { color: var(--danger-on-green); }
+.visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0,0,0,0) !important; white-space: nowrap !important; border: 0 !important; }
+.review-dialog { width: min(900px, 100%); padding-top: 0; }
+.review-close-strip { position: sticky; top: 0; z-index: 5; display: flex; justify-content: flex-end; align-items: center; min-height: 54px; padding: 10px 0; margin: 0 0 12px; background: var(--ink-2); }
+.review-close-strip .modal-close { flex: 0 0 auto; }
+.review-summary-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: 12px; margin: 16px 0; }
+.review-detail-card { min-width: 0; align-self: stretch; padding: 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--ink); overflow-wrap: anywhere; }
+.review-detail-card.full { grid-column: 1 / -1; }
+.review-label { display: block; margin-bottom: 5px; color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.review-value { color: var(--paper); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-checklist { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.review-checklist h3, .needs-info-panel h3 { margin: 0 0 10px; color: var(--green); font-size: 15px; font-weight: 800; text-transform: uppercase; }
+.modal-dialog h2, .modal-dialog h3, .modal-dialog h4, .upload-validation-dialog h2, .upload-success-dialog h2, .delete-dialog h2 { font-weight: 800; }
+.review-check-table { width: max-content; min-width: 100%; table-layout: fixed; border-collapse: collapse; }
+.review-check-table th, .review-check-table td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: 12px; }
+.review-check-table th { color: var(--green); font: 700 11px var(--mono); text-transform: uppercase; }
+.review-check-table td:last-child { font-weight: 700; }
+.check-pass { color: var(--green); }
+.check-miss { color: var(--red); }
+.review-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.review-action-group { display: flex; flex-wrap: wrap; gap: 9px; }
+.review-submit-status, .review-email-status { min-height: 18px; color: var(--green-dim); font-size: 12px; }
+.review-submit-status { margin: 0; }
+.needs-info-panel { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.needs-info-panel[hidden] { display: none; }
+.review-recipient, .review-note { color: var(--muted); font-size: 12px; margin: 0 0 9px; }
+.needs-info-panel textarea { width: 100%; min-height: 96px; resize: vertical; padding: 10px; color: var(--white); background: var(--ink); border: 1px solid var(--line); border-radius: 6px; font: 13px/1.5 var(--font); }
+.review-send-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; }
+.primary:disabled { opacity: 1; cursor: not-allowed; }
+@media (max-width: 590px) { .inventory-title-row { flex-wrap: wrap; } .review-summary-grid { grid-template-columns: 1fr; } .review-detail-card.full { grid-column: auto; } .review-actions { align-items: flex-start; flex-direction: column-reverse; } }
+
+.requirements-highlight { color: var(--green); font-weight: 700; }
+.action-row .primary { color: var(--white); text-transform: uppercase; }
+#upload-modal-title { color: var(--white); }
+.upload-file-requirement { margin: 24px 0 15px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--green); font-size: 13px; font-weight: 700; line-height: 1.5; }
+.required-word { color: var(--red); }
+.github-source-panel { margin: 0 0 18px; padding: 15px; border: 1px solid var(--line); border-radius: 7px; background: var(--ink); }
+.upload-choice-note { margin: 0 0 15px; padding: 0; border: 0; color: var(--green); font-size: 13px; font-weight: 400; line-height: 1.5; }
+.upload-note-label { color: var(--red); font-weight: 800; }
+.upload-note-text { color: var(--green); font-weight: 400; }
+.github-field { margin: 0; }
+.github-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 11px; margin-top: 9px; }
+.github-auto-check, .github-autofill-status { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.github-link-status, .github-readme-status { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.github-open-link { display: inline-block; color: var(--blue); font-size: 12px; font-weight: 700; }
+.github-open-link[hidden] { display: none; }
+.github-status-success { color: var(--green); text-transform: uppercase; }
+.github-status-error { color: var(--red); text-transform: uppercase; }
+.github-status-pending { color: var(--muted); text-transform: uppercase; }
+.github-autofill-status { margin: 8px 0 0; }
+.tags-note { margin: 0 0 8px; color: var(--paper); font-size: 12px; line-height: 1.45; }
+.upload-attachments { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin: 0 0 22px; }
+.attachment-section { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 7px; background: var(--ink); transition: background .16s ease, border-color .16s ease, opacity .16s ease, filter .16s ease; }
+.attachment-section-unavailable { background: var(--ink-3); border-color: #52666c; filter: grayscale(1); opacity: .58; }
+.attachment-section-unavailable .attachment-title { color: var(--muted); }
+.attachment-section-unavailable .attachment-upload-button { color: var(--muted); background: var(--ink-3); border-color: var(--line); filter: grayscale(1); cursor: pointer; }
+.attachment-section-unavailable .attachment-upload-button:hover { filter: grayscale(1) brightness(1.12); }
+.github-table-link { color: var(--blue); font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
+.tool-name-link { max-width: 100%; padding: 0; border: 0; color: var(--blue); background: transparent; font: inherit; font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 2px; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.tool-name-link:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.tool-details-overlay { z-index: 1400; }
+.tool-details-dialog { width: min(760px,100%); }
+.tool-details-grid { margin: 18px 0; }
+.github-metadata-card { min-width: 0; margin-top: 6px; }
+.github-metadata-details { min-width: 0; border: 1px solid var(--line); border-radius: 7px; background: var(--ink); overflow: hidden; }
+.github-metadata-details > summary, .github-metadata-subsection > summary { padding: 11px 12px; color: var(--green); font-size: 12px; font-weight: 800; cursor: pointer; }
+.github-metadata-details > summary { display: flex; justify-content: space-between; gap: 10px; }
+.github-metadata-content { padding: 0 12px 12px; }
+.github-metadata-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.github-metadata-item { min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 5px; overflow-wrap: anywhere; }
+.github-metadata-item strong { display: block; margin-bottom: 4px; color: var(--green); font-size: 10px; text-transform: uppercase; }
+.github-metadata-item span { color: var(--paper); font-size: 12px; }
+.github-metadata-subsection { margin-top: 8px; border: 1px solid var(--line); border-radius: 5px; }
+.github-metadata-subsection pre { max-height: 260px; margin: 0; padding: 8px 11px 11px; color: var(--paper); background: var(--ink); font: 11px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; }
+.github-metadata-source { margin: 9px 0 0; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+@media (max-width: 590px) { .github-metadata-grid { grid-template-columns: 1fr; } }
+.tool-detail-value { min-height: 40px; padding: 9px 10px; color: var(--white); background: var(--ink); border: 1px solid var(--line); border-radius: 6px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tool-details-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.tool-details-actions [hidden] { display: none !important; }
+.hackathon-card-meta { margin: -3px 0 8px !important; min-height: 0 !important; color: var(--green) !important; font: 700 10px/1.4 var(--mono) !important; text-transform: uppercase; }
+.attachment-title { margin: 0 0 10px; color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.file-actions .attachment-upload-button:disabled { color: var(--muted); background: var(--ink-3); border-color: var(--line); filter: grayscale(1); cursor: not-allowed; }
+.upload-validation-overlay { z-index: 1200; }
+.upload-success-overlay { z-index: 1300; }
+.duplicate-upload-overlay { z-index: 1400; }
+.duplicate-upload-dialog { width: min(480px,100%); padding: 24px; background: var(--ink-2); color: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 24px 72px color-mix(in srgb, var(--ink) 55%, transparent); text-align: center; }
+.duplicate-upload-dialog h2 { margin: 0 0 12px; color: var(--green); font-size: 20px; font-weight: 800; text-transform: uppercase; }
+.duplicate-upload-dialog p { margin: 0; color: var(--paper); font-size: 14px; font-weight: 700; line-height: 1.5; text-transform: uppercase; overflow-wrap: anywhere; }
+.duplicate-upload-dialog .primary { min-width: 88px; margin-top: 20px; }
+@media (max-width: 590px) { .duplicate-upload-dialog { padding: 20px; } }
+.upload-success-dialog { width: min(440px,100%); padding: 24px; background: var(--ink-2); color: var(--paper); border: 1px solid var(--line); border-radius: 12px; text-align: center; }
+.upload-success-dialog h2 { margin: 0 0 10px; color: var(--green); font-size: 22px; text-transform: uppercase; }
+.upload-success-dialog p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.upload-success-actions { display: flex; justify-content: center; gap: 12px; margin-top: 18px; }
+.upload-success-actions button { min-width: 88px; }
+.upload-success-dialog .primary { margin-top: 0; }
+.upload-validation-dialog { width: min(480px,100%); max-height: 85vh; overflow: auto; padding: 22px; background: var(--ink-2); color: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 24px 72px color-mix(in srgb, var(--ink) 55%, transparent); }
+.upload-validation-dialog h2 { margin: 0 0 10px; color: var(--green); font-size: 20px; text-transform: uppercase; }
+.upload-validation-intro { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.upload-missing-list { margin: 0 0 18px; padding-left: 22px; color: var(--paper); font-size: 13px; line-height: 1.5; }
+.upload-missing-list li { margin: 7px 0; }
+@media (max-width: 590px) { .upload-attachments { grid-template-columns: 1fr; } }
+.file-actions { margin-top: 0; }
+.file-actions .outline { color: var(--ink); background: var(--green); border-color: var(--green); }
+.file-actions .outline:hover { filter: brightness(.92); }
+.role-checks { display: flex; flex-wrap: wrap; gap: 9px; }
+.role-field { margin-bottom: 22px; }
+.role-option { display: inline-flex !important; align-items: center; gap: 7px; margin: 0 !important; padding: 8px 11px; color: var(--paper) !important; background: var(--ink); border: 1px solid var(--line); border-radius: 6px; font: 12px var(--font) !important; text-transform: none !important; cursor: pointer; }
+.role-option input { flex: 0 0 15px; width: 15px !important; height: 15px; margin: 0; padding: 0; accent-color: var(--green); }
+.role-option:has(input:checked) { border-color: var(--button-green); background: var(--button-green); }
+
+.primary, .danger-button, .page-button.current, .category[aria-pressed="true"], .mode-switch button[aria-pressed="true"], .file-actions .outline { background-color: var(--button-green); border-color: var(--button-green); }
+.attachment-section.attachment-section-unavailable .attachment-upload-button, .attachment-section.attachment-section-unavailable .attachment-upload-button:hover { color: var(--muted); background: var(--ink-3); background-color: var(--ink-3); border-color: var(--line); filter: grayscale(1); cursor: pointer; }
+.arrow:hover { background-color: var(--button-green); border-color: var(--button-green); }
+.user-only[hidden] { display: none !important; }
+.usage-chart-head { flex-wrap: wrap; }
+.usage-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 8px; min-width: 0; }
+.custom-range-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; }
+.usage-date { display: grid; gap: 4px; color: var(--muted); font: 11px var(--mono); text-transform: uppercase; }
+.usage-date input { width: 136px; max-width: 100%; color: var(--white); background: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; font: 12px var(--font); }
+.apply-usage-range { padding: 7px 10px; font-size: 12px; text-transform: uppercase; }
+.usage-range-status { flex: 1 0 100%; min-height: 0; margin: 0; color: var(--muted); font-size: 10px; text-align: right; }
+.top-tools-admin-table { width: 100%; overflow-x: auto; }
+.top-tools-admin-table .admin-queue { min-width: 100%; }
+@media (max-width: 850px) { .usage-controls { justify-content: flex-start; } .usage-range-status { text-align: left; } }
+
+.admin-column { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.admin-column-left > [data-glean-id="admin-recent-activity"] { min-height: 230px; flex: 1 0 230px; }
+.admin-column-right > [data-glean-id="admin-library-health"] { flex: 0 0 auto; }
+.admin-column-right > [data-glean-id="admin-review-queue"] { flex: 1 1 auto; min-height: 240px; }
+@media (max-width: 850px) { .admin-column-left > [data-glean-id="admin-recent-activity"] { min-height: 0; flex: 0 0 auto; } .admin-column-right > [data-glean-id="admin-review-queue"] { min-height: 0; flex: 0 0 auto; } }
+
+/* PDF report readability: black data text, dark green headers and former light green text. */
+@media print {
+  html:not(#_), html body:not(#_) { background: #fff !important; color: #000 !important; }
+  html body *:not(#_), html body *:not(#_)::before, html body *:not(#_)::after { color: #000 !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important; opacity: 1 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  html body *:not(.usage-bar):not(.legend-dot):not(.theme-fill):not(.theme-track):not(.leaf):not(#_) { background-color: transparent !important; background-image: none !important; box-shadow: none !important; }
+  html body .theme-track:not(#_) { background-color: #d5dedb !important; }
+  html body .table tr.old-version-row td:not(#_):not(#_) { background-color: #fde8e8 !important; }
+  html body th:not(#_):not(#_), html body th:not(#_):not(#_) *,
+  html body .eyebrow:not(#_):not(#_), html body .eyebrow:not(#_):not(#_) *,
+  html body .admin-panel h3:not(#_):not(#_), html body .admin-panel h3:not(#_):not(#_) *,
+  html body .admin-queue th:not(#_):not(#_), html body .admin-queue th:not(#_):not(#_) *,
+  html body .health-item strong:not(#_):not(#_), html body .health-item strong:not(#_):not(#_) *,
+  html body .stat strong:not(#_):not(#_), html body .stat strong:not(#_):not(#_) *,
+  html body .tag-filter-title:not(#_):not(#_), html body .tag-filter-title:not(#_):not(#_) *,
+  html body .top-tags-title:not(#_):not(#_), html body .top-tags-title:not(#_):not(#_) *,
+  html body .section-head h2:not(#_):not(#_), html body .section-head h2:not(#_):not(#_) *,
+  html body .arrow:not(#_):not(#_), html body .arrow:not(#_):not(#_) *,
+  html body .tool-symbol:not(#_):not(#_), html body .tool-symbol:not(#_):not(#_) *,
+  html body .badge:not(#_):not(#_), html body .badge:not(#_):not(#_) *,
+  html body .download-link:not(#_):not(#_), html body .download-link:not(#_):not(#_) *,
+  html body .panel h2:not(#_):not(#_), html body .panel h2:not(#_):not(#_) *,
+  html body .leader-table th:not(#_):not(#_), html body .leader-table th:not(#_):not(#_) *,
+  html body .table th:not(#_):not(#_), html body .table th:not(#_):not(#_) *,
+  html body .delete-dialog h2:not(#_):not(#_), html body .delete-dialog h2:not(#_):not(#_) *,
+  html body .modal-head h2:not(#_):not(#_), html body .modal-head h2:not(#_):not(#_) *,
+  html body .field label:not(#_):not(#_), html body .field label:not(#_):not(#_) *,
+  html body .status:not(#_):not(#_), html body .status:not(#_):not(#_) *,
+  html body .policy strong:not(#_):not(#_), html body .policy strong:not(#_):not(#_) *,
+  html body .review-label:not(#_):not(#_), html body .review-label:not(#_):not(#_) *,
+  html body .review-checklist h3:not(#_):not(#_), html body .review-checklist h3:not(#_):not(#_) *,
+  html body .needs-info-panel h3:not(#_):not(#_), html body .needs-info-panel h3:not(#_):not(#_) *,
+  html body .review-check-table th:not(#_):not(#_), html body .review-check-table th:not(#_):not(#_) *,
+  html body .check-pass:not(#_):not(#_), html body .check-pass:not(#_):not(#_) *,
+  html body .review-submit-status:not(#_):not(#_), html body .review-submit-status:not(#_):not(#_) *,
+  html body .review-email-status:not(#_):not(#_), html body .review-email-status:not(#_):not(#_) *,
+  html body .requirements-highlight:not(#_):not(#_), html body .requirements-highlight:not(#_):not(#_) *,
+  html body .upload-file-requirement:not(#_):not(#_), html body .upload-file-requirement:not(#_):not(#_) *,
+  html body .upload-choice-note:not(#_):not(#_), html body .upload-choice-note:not(#_):not(#_) *,
+  html body .upload-note-text:not(#_):not(#_), html body .upload-note-text:not(#_):not(#_) *,
+  html body .github-status-success:not(#_):not(#_), html body .github-status-success:not(#_):not(#_) *,
+  html body .github-metadata-details > summary:not(#_):not(#_), html body .github-metadata-details > summary:not(#_):not(#_) *,
+  html body .github-metadata-subsection > summary:not(#_):not(#_), html body .github-metadata-subsection > summary:not(#_):not(#_) *,
+  html body .github-metadata-item strong:not(#_):not(#_), html body .github-metadata-item strong:not(#_):not(#_) *,
+  html body .hackathon-card-meta:not(#_):not(#_), html body .hackathon-card-meta:not(#_):not(#_) *,
+  html body .attachment-title:not(#_):not(#_), html body .attachment-title:not(#_):not(#_) *,
+  html body .duplicate-upload-dialog h2:not(#_):not(#_), html body .duplicate-upload-dialog h2:not(#_):not(#_) *,
+  html body .upload-success-dialog h2:not(#_):not(#_), html body .upload-success-dialog h2:not(#_):not(#_) *,
+  html body .upload-validation-dialog h2:not(#_):not(#_), html body .upload-validation-dialog h2:not(#_):not(#_) *,
+  html body th:not(#_):not(#_)::after { color: #00684a !important; }
+  html body .table td .download-link:not(#_):not(#_):not(#_), html body .leader-table td .download-link:not(#_):not(#_):not(#_) { color: #000 !important; }
+  html body :is(.table, .leader-table, .admin-queue, .review-check-table) :is(th, td):not(#_), html body :is(.table, .leader-table, .admin-queue, .review-check-table) td *:not(#_) { font-size: 8pt !important; line-height: 1.35 !important; }
+  html body :is(.admin-panel-note, .panel-sub, .activity-row, .health-item span, .stat-label, .usage-label, .usage-label strong, .usage-total, .usage-legend, .usage-footnote, .theme, .theme-note, .inventory-note, .tool-card p, .card-owner, .tool-metrics, .policy, .footer):not(#_) { font-size: 9pt !important; }
+}
+
+.queue-tabs, .feedback-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.queue-tab { color: var(--muted); background: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; font-size: 12px; font-weight: 700; }
+.queue-tab[aria-pressed="true"] { color: var(--ink); background: var(--button-green); border-color: var(--button-green); }
+.feedback-filters select, .feedback-status-label select, .field select { max-width: 100%; color: var(--white); background: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; font: 12px var(--font); }
+.feedback-filters select { flex: 1 1 120px; min-width: 0; }
+.field select { width: 100%; font-size: 13px; }
+.feedback-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.feedback-section h3 { color: var(--green); font-size: 15px; font-weight: 800; text-transform: uppercase; }
+.feedback-list { display: grid; gap: 8px; max-height: 300px; overflow-y: auto; margin-bottom: 14px; }
+.feedback-item { display: grid; gap: 4px; min-width: 0; padding: 10px; background: var(--ink); border: 1px solid var(--line); border-radius: 7px; overflow-wrap: anywhere; font-size: 12px; }
+.feedback-item p { margin: 0; color: var(--paper); font-size: 13px; white-space: pre-wrap; }
+.feedback-tool { color: var(--white); font-size: 13px; }
+.feedback-type { color: var(--green); font-weight: 700; }
+.feedback-meta { color: var(--muted); font-size: 11px; margin: 0 0 8px; }
+.feedback-item .feedback-meta, .feedback-item span.feedback-meta { margin: 0; }
+.feedback-status-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); }
+#queue-pane-feedback[hidden], #queue-pane-submissions[hidden] { display: none; }
+@media print {
+  .queue-tabs, .feedback-filters, #feedback-queue-message { display: none !important; }
+  #queue-pane-feedback[hidden], #queue-pane-submissions[hidden] { display: block !important; }
+  .feedback-list { max-height: none; overflow: visible; }
+  .feedback-item { break-inside: avoid; }
+  html body .feedback-type:not(#_):not(#_) { color: #00684a !important; }
+}
+
+.feedback-section { margin-top: 18px; padding: 0; border: 2px solid var(--green); border-radius: 10px; overflow: hidden; background: var(--ink-3); }
+.feedback-section > h3 { margin: 0; padding: 10px 14px; background: color-mix(in srgb, var(--green) 16%, var(--ink-2)); border-bottom: 1px solid var(--green); }
+.feedback-body { padding: 14px; }
+.feedback-body .review-send-row { margin-top: 0; }
+</style>
+<meta name="glean-provenance" content="{&quot;generation_id&quot;:&quot;a8424f7071b74d668a79b98eed4139b4.1&quot;,&quot;generated_at&quot;:&quot;2026-12-30T15:43:41Z&quot;,&quot;model&quot;:&quot;Glean Assistant 578.121&quot;}"></head>
+<body>
+<main class="shell" data-glean-id="field-toolkit-preview">
+  <header class="topbar" data-glean-id="app-navigation">
+    <div class="brand" data-glean-edit-id="t-d31ea673"><span class="leaf" aria-hidden="true"></span><span>SA Field Generated Tools Portal</span></div>
+    
+    <div class="user" data-glean-edit-id="t-91c80b09"><span class="avatar">TS</span><span>Tim Sandy</span></div>
+  </header>
+  <p class="db-banner" id="db-banner" role="status" aria-live="polite" hidden=""></p>
+  <div class="modebar" data-glean-id="view-toggle"><span class="mode-label" data-glean-edit-id="t-98799d1a">Preview View</span><div class="mode-switch" role="group" aria-label="Switch between user and admin preview"><button type="button" data-mode="user" aria-pressed="false">User</button><button type="button" data-mode="admin" aria-pressed="true">Admin</button></div></div>
+
+  <section class="intro" data-glean-id="portal-intro">
+    <div><p class="eyebrow field-tested" data-glean-edit-id="t-374fb9f6">Field-Tested · Team-Shared</p><h1 data-glean-edit-id="t-3f70187f">Find A Better Way To Work.</h1><p class="intro-copy" data-glean-edit-id="t-2a379995">Discover practical tools created by MongoDB field SAs. Browse by job to be done, see what peers recommend, and share your own field-tested workflow.</p></div>
+    </section>
+  <div class="action-row" data-glean-id="upload-action"><button class="primary" type="button" id="open-upload-modal" aria-haspopup="dialog" aria-controls="upload-modal">＋ Upload A Field Tool</button><button class="primary report-button admin-only" data-admin-only="" hidden="" type="button" id="pdf-report-button" title="Opens the print dialog; choose Save as PDF. The page is set to landscape and margins are set to 0.5 inch.">PDF REPORT</button><button class="primary report-button admin-only" data-admin-only="" hidden="" type="button" id="detailed-report-button">DETAILED REPORT</button></div><p class="report-status admin-only" data-admin-only="" hidden="" id="report-status" aria-live="polite"></p>
+
+  <section class="stats admin-only" data-admin-only="" data-glean-id="admin-metrics" aria-label="Admin Overview">
+    <div class="stat" data-glean-edit-id="t-a6a6482c"><strong id="published-tool-total">0</strong><span class="stat-label">Published Tools</span></div>
+    <div class="stat" data-glean-id="metric-downloads-all-time"><strong id="all-time-download-total">0</strong><span class="stat-label" data-glean-edit-id="t-76dc050c">Downloads · All Time</span></div>
+    <div class="stat" data-glean-edit-id="t-14aafafe"><strong id="average-star-rating">0.0</strong><span class="stat-label">Average Star Rating</span></div>
+    <div class="stat" data-glean-edit-id="t-9ae46d29"><strong id="star-rating-total">0</strong><span class="stat-label">Star Ratings Submitted</span></div>
+  </section>
+
+  <section class="admin-dashboard admin-only" data-admin-only="" data-glean-id="admin-detail-dashboard" aria-label="Admin Details" hidden="">
+    <div class="section-head"><h2 data-glean-edit-id="t-54e3feaf">Admin Overview</h2><p data-glean-edit-id="t-963a3ba5">Adoption · Quality · Maintenance</p></div>
+    <div class="admin-overview-grid">
+      <div class="admin-column admin-column-left">
+      <div class="admin-panel" data-glean-id="admin-usage-timeline"><div class="usage-chart-head"><div><h3 data-glean-edit-id="t-5157f5e1">Usage Over Time</h3><p class="admin-panel-note" id="usage-summary">Select A Timeframe To Review Uploads And Downloads.</p></div><div class="usage-controls"><label class="usage-range" for="usage-range">Timeframe<select id="usage-range" aria-label="Select Usage Timeline"><option value="7d">Last 7 Days</option><option value="30d" selected="">Last 30 Days</option><option value="90d">Last 90 Days</option><option value="6m">Last 6 Months</option><option value="12m">Last 12 Months</option></select></label><div class="custom-range-controls" aria-label="Custom date range"><label class="usage-date" for="usage-date-from">From<input id="usage-date-from" type="text" inputmode="numeric" maxlength="10" placeholder="MM-DD-YYYY" aria-label="Usage date range start (MM-DD-YYYY)"></label><label class="usage-date" for="usage-date-to">To<input id="usage-date-to" type="text" inputmode="numeric" maxlength="10" placeholder="MM-DD-YYYY" aria-label="Usage date range end (MM-DD-YYYY)"></label><button class="primary apply-usage-range" type="button" id="apply-usage-date-range">Apply</button></div><p class="usage-range-status" id="usage-range-status" aria-live="polite"></p></div></div><div class="usage-legend" data-glean-edit-id="t-b55d145a"><span class="legend-item"><i class="legend-dot upload-series"></i>Uploads</span><span class="legend-item"><i class="legend-dot download-series"></i>Downloads</span></div><div id="usage-chart" class="usage-chart" aria-live="polite"></div><p class="usage-footnote" data-glean-edit-id="t-a535f993">Uploads are counted by tool date. Downloads are the current totals for tools uploaded in each period.</p></div>
+      <div class="admin-panel" data-glean-id="admin-recent-activity"><h3 data-glean-edit-id="t-7685747d">Recent Activity</h3><p class="admin-panel-note" data-glean-edit-id="t-1cac97c9">Latest Library Changes</p><div class="admin-activity" id="recent-activity"></div></div>
+      </div>
+      <div class="admin-column admin-column-right">
+      <div class="admin-panel" data-glean-id="admin-library-health"><h3 data-glean-edit-id="t-879394f5">Library Health</h3><p class="admin-panel-note" data-glean-edit-id="t-b9c625da">Content Checks</p><div class="health-grid"><div class="health-item" data-glean-edit-id="t-c967df2d"><strong id="health-needs-review">0</strong><span>Needs Review</span></div><div class="health-item" data-glean-edit-id="t-716b8728"><strong id="health-missing-instructions">0</strong><span>Missing Instructions</span></div><div class="health-item" data-glean-edit-id="t-b0d42fec"><strong id="health-low-rating">0</strong><span>Low Rating</span></div></div></div>
+      <div class="admin-panel" data-glean-id="admin-review-queue"><h3 data-glean-edit-id="t-8587be5b">Review Queue</h3><div class="queue-tabs"><button type="button" class="queue-tab" id="queue-tab-submissions" aria-pressed="true">New Submissions</button><button type="button" class="queue-tab" id="queue-tab-feedback" aria-pressed="false">Tool Feedback</button></div><div id="queue-pane-submissions"><p class="admin-panel-note" data-glean-edit-id="t-531c5084">New Submissions Pending Requirement Review · Sample Rows Only · Drag Column Dividers To Resize</p><table class="admin-queue" id="review-queue-table"><thead><tr><th data-glean-edit-id="t-c32cc013">Tool Name</th><th data-glean-edit-id="t-7cf646d8">Signal</th><th data-glean-edit-id="t-641fbdcd">Action</th></tr></thead><tbody id="review-queue-body"></tbody></table></div><div id="queue-pane-feedback" hidden=""><p class="admin-panel-note" data-glean-edit-id="t-8cd56977">Feedback Saved In This Browser Only · Other Users And Devices Do Not See It</p><div class="feedback-filters"><select id="feedback-filter-tool" aria-label="Filter By Tool" data-skip-annotation=""></select><select id="feedback-filter-type" aria-label="Filter By Type" data-skip-annotation=""></select><select id="feedback-filter-status" aria-label="Filter By Status" data-skip-annotation=""></select></div><p class="feedback-meta" id="feedback-queue-message" aria-live="polite"></p><div class="feedback-list" id="feedback-queue-list" data-skip-annotation=""></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-glean-id="top-ten-tools">
+    <div class="section-head"><h2 data-glean-edit-id="t-213157ee">Highest Rated Tools (Top 10)</h2><p data-glean-edit-id="t-49ebccca">Highest-Rated · Sorted By Average Stars</p></div>
+    <div class="carousel user-only" data-user-only="">
+      <button class="arrow" id="carousel-prev" type="button" aria-label="Show Previous Top-Rated Tools">‹</button>
+      <div class="carousel-window"><div class="carousel-track" id="carousel-track" aria-live="polite"></div></div>
+      <button class="arrow" id="carousel-next" type="button" aria-label="Show Next Top-Rated Tools">›</button>
+    </div>
+    <p class="carousel-count user-only" data-user-only="" id="carousel-count">Showing 1–3 Of 10</p>
+    <div class="top-tools-admin-table admin-only" data-admin-only="" hidden="" data-glean-id="admin-top-tools-table"><table class="admin-queue" id="admin-top-tools-table"><thead><tr><th data-glean-edit-id="t-1d0f4e97">Rank</th><th data-glean-edit-id="t-a8c6dc60">Tool Name</th><th data-glean-edit-id="t-bdbe8b99">#Tags</th><th data-glean-edit-id="t-56caec41">Average Rating</th><th data-glean-edit-id="t-9813b7ca">Ratings</th><th data-glean-edit-id="t-c9916458">Downloads</th><th data-glean-edit-id="t-01f4a054">Creator(s)</th><th data-glean-edit-id="t-a0b60478">Hackathons</th><th data-glean-edit-id="t-ce0c38f4">GitHub</th></tr></thead><tbody id="admin-top-tools-body"></tbody></table></div>
+  </section>
+
+  <section data-glean-id="hackathon-top-ten-tools">
+    <div class="section-head"><h2 data-glean-edit-id="t-973966bc">Hackathon's Tools (Top 10)</h2><p data-glean-edit-id="t-76ae65e3">Highest-Rated Hackathon Tools · Sorted By Average Stars</p></div>
+    <div class="carousel user-only" data-user-only="">
+      <button class="arrow" id="hackathon-carousel-prev" type="button" aria-label="Show Previous Hackathon Tools">‹</button>
+      <div class="carousel-window"><div class="carousel-track" id="hackathon-carousel-track" aria-live="polite"></div></div>
+      <button class="arrow" id="hackathon-carousel-next" type="button" aria-label="Show Next Hackathon Tools">›</button>
+    </div>
+    <p class="carousel-count user-only" data-user-only="" id="hackathon-carousel-count">Showing 1–3 Of 10</p>
+    <div class="top-tools-admin-table admin-only" data-admin-only="" hidden="" data-glean-id="admin-hackathon-tools-table"><table class="admin-queue" id="admin-hackathon-table"><thead><tr><th data-glean-edit-id="t-0a68ab18">Rank</th><th data-glean-edit-id="t-28d7b12c">Tool Name</th><th data-glean-edit-id="t-8369319e">#Tags</th><th data-glean-edit-id="t-8bee86d1">Average Rating</th><th data-glean-edit-id="t-0cf4b35f">Ratings</th><th data-glean-edit-id="t-a55715b3">Downloads</th><th data-glean-edit-id="t-13a38d0e">Creator(s)</th><th data-glean-edit-id="t-6371ab7a">Hackathons</th><th data-glean-edit-id="t-f7aff405">GitHub</th></tr></thead><tbody id="admin-hackathon-tools-body"></tbody></table></div>
+  </section>
+
+  <section class="content-grid" data-glean-id="category-and-feedback-panels">
+    <div class="panel" data-glean-id="category-leaders">
+      <h2 data-glean-edit-id="t-603a9799">#1 Rated Tool - Per Tag</h2><p class="panel-sub" data-glean-edit-id="t-d8f9c181">Top-Rated Tool By Tag · Drag Column Dividers To Resize</p>
+      <table class="leader-table" id="leaders-table"><thead><tr><th data-glean-edit-id="t-0d4afde4">Tool Name</th><th data-glean-edit-id="t-db6eeff6">Tags</th><th data-glean-edit-id="t-dbe6e8e5">Download</th></tr></thead><tbody id="leader-body"></tbody></table>
+    </div>
+    <div class="panel" data-glean-id="comment-themes">
+      <h2 data-glean-edit-id="t-c09e0b54">Recommendation / Comment - Themes</h2><p class="panel-sub" data-glean-edit-id="t-e652a77c">Recurring Requests From 46 Sample Comments</p>
+      <div class="theme"><span data-glean-edit-id="t-bc361183">More Examples</span><div class="theme-track"><div class="theme-fill" style="--width:82%"></div></div><span class="theme-count" data-glean-edit-id="t-091d7e39">18</span></div>
+      <div class="theme"><span data-glean-edit-id="t-432f384b">Freshness / Owner</span><div class="theme-track"><div class="theme-fill" style="--width:55%"></div></div><span class="theme-count" data-glean-edit-id="t-dad9f04d">12</span></div>
+      <div class="theme"><span data-glean-edit-id="t-49fd39e3">CRM Workflow</span><div class="theme-track"><div class="theme-fill" style="--width:32%"></div></div><span class="theme-count" data-glean-edit-id="t-b4c6f088">7</span></div>
+      <p class="theme-note" data-glean-edit-id="t-8e50d4ff">Illustrative themes only. In a live portal, show source comments and a review window beside each theme.</p>
+    </div>
+  </section>
+
+  <section data-glean-id="tool-discovery">
+    
+    <div class="tag-filter-section" id="tag-filter-section" data-glean-id="tag-category-filter"><h2 class="tag-filter-title" data-glean-id="tag-filter-title" data-glean-edit-id="t-a3ce594c">TAGS/CATEGORIES</h2><div class="category-row" role="group" aria-label="Filter By Tags"><button class="category" type="button" data-category="All TAGS" aria-pressed="true">All TAGS</button><button class="category" type="button" data-category="Demos" aria-pressed="false">Demos</button><button class="category" type="button" data-category="Technical Guidance" aria-pressed="false">Technical Guidance</button><button class="category" type="button" data-category="Sales Process" aria-pressed="false">Sales Process</button><button class="category" type="button" data-category="Meeting Prep" aria-pressed="false">Meeting Prep</button><div class="top-tags-box" data-glean-id="top-five-tags"><div class="top-tag-buttons" id="top-tag-buttons"></div><span class="top-tags-title" data-glean-edit-id="t-7ab0a4fb">Top 5</span></div></div></div>
+  </section>
+
+  <section class="inventory" data-glean-id="all-tools-inventory">
+    <div class="section-head inventory-title-row"><h2 data-glean-edit-id="t-c3ba5820">All Uploaded Tools</h2><button class="danger-button admin-only" data-admin-only="" hidden="" id="delete-selected" type="button" aria-haspopup="alertdialog" aria-controls="delete-modal">DELETE</button></div>
+    <p class="inventory-note" data-glean-edit-id="t-8931b8fe">Downloads Count Once Per User For Each Tool Version. Downloading A Different Version Counts Separately. Drag Column Dividers To Resize.</p>
+    <p class="table-sort-hint" data-glean-id="table-sort-hint" data-glean-edit-id="t-d8348541">Select a column heading to sort alphabetically or numerically; select it again to reverse the order.</p><div class="table-scroll" id="table-scroll" tabindex="0" aria-label="Scrollable Uploaded Tools Table"><table class="table" id="inventory-table"><thead><tr>
+      <th class="admin-only" data-admin-only="" hidden=""><input type="checkbox" class="selection-box" id="select-page" aria-label="Select All Tools On This Page"></th><th data-sort-key="uploaded" data-glean-edit-id="t-475ecdc5">Uploaded</th><th data-sort-key="toolName" data-glean-edit-id="t-8a92063b">Tool Name</th><th data-sort-key="downloads" data-glean-edit-id="t-4e19f791">Downloads</th><th data-sort-key="version" data-glean-edit-id="t-d84d5d4d">Tool Version</th><th data-sort-key="creators" data-glean-edit-id="t-0fc75492">Creator(s)</th><th data-sort-key="shortDescription" data-glean-edit-id="t-177a55f7">Tool Short Description</th><th data-sort-key="purpose" data-glean-edit-id="t-2b906a63">Detail Description: Purpose / Benefits</th><th data-sort-key="roles" data-glean-edit-id="t-94a0675e">Supported Roles</th><th data-sort-key="instructions" data-glean-edit-id="t-e50b617f">Instructions (Y/N)</th><th data-sort-key="hackathons" data-glean-edit-id="t-7711d990">Hackathons</th><th data-sort-key="tags" data-glean-edit-id="t-5202b898">#Tags</th><th data-sort-key="github" data-glean-edit-id="t-8be930b1">GitHub</th><th data-sort-key="download" data-glean-edit-id="t-a6dacc12">Download</th>
+    </tr></thead><tbody id="inventory-body"></tbody></table></div>
+    <div class="pagination" data-glean-id="table-pagination"><span class="page-readout" id="page-readout">Showing 1–25 Of 73 Tools</span><div class="page-controls"><button class="page-button" id="prev-page" type="button">← Previous 25</button><div id="page-numbers" class="page-controls" aria-label="Go To Page"></div><button class="page-button" id="next-page" type="button">Next 25 →</button></div></div>
+  </section>
+
+  <div class="modal-overlay" id="upload-modal" hidden="">
+    <section class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="upload-modal-title" tabindex="-1" data-glean-id="upload-form-preview">
+      <div class="modal-head"><div><p class="eyebrow" data-glean-edit-id="t-91f0346d">Contribute To The Field Library</p><h2 id="upload-modal-title" data-glean-edit-id="t-7f6f34c1">Upload A Field Tool</h2></div><button class="modal-close" type="button" id="close-upload-modal" aria-label="Close Upload Window">×</button></div>
+      <p class="upload-help" data-glean-edit-id="t-c1fa6f25">Add the details that help another SA understand whether this tool fits their workflow.</p>
+      <section class="github-source-panel" data-glean-id="github-source-choice">
+        <p class="upload-file-requirement upload-choice-note" data-glean-id="upload-file-requirement" data-glean-edit-id="t-ea3578dc"><strong class="upload-note-label">NOTE:</strong> <span class="upload-note-text">Provide a GitHub link to your tool or manually upload it using the TOOL UPLOAD button. If your GitHub README includes installation and/or usage instructions, the INSTRUCTIONS UPLOAD button is optional.</span></p>
+        <div class="field github-field"><label for="github-url">GitHub Link (Optional)</label><input id="github-url" data-skip-annotation="" type="url" placeholder="https://github.com/owner/repository" aria-describedby="github-link-status"><div class="github-actions"><a class="github-open-link" id="github-open-link" href="#" target="_blank" rel="noopener noreferrer" hidden="">Open GitHub Link In A New Tab ↗</a><span class="github-auto-check" id="github-auto-check" aria-live="polite" data-glean-edit-id="t-59f8e76d">GitHub link checks automatically after entry.</span></div><p class="github-link-status" id="github-link-status" role="status" aria-live="polite"><span id="github-link-status-prefix" data-glean-edit-id="t-2da1482e">Enter an HTTPS GitHub repository or tool-file link.</span><span id="github-link-status-result"></span></p><p class="github-readme-status" id="github-readme-status" role="status" aria-live="polite"><span id="github-readme-status-prefix" data-glean-edit-id="t-a86b5ecb">README lookup runs after the GitHub link resolves.</span><span id="github-readme-status-result"></span></p><p class="github-autofill-status" id="github-autofill-status" aria-live="polite">Available GitHub details will fill empty fields; you can review and edit them.</p></div>
+      </section>
+      <div class="upload-attachments" data-glean-id="upload-attachments">
+        <section class="attachment-section" data-glean-id="upload-tool-attachment"><p class="attachment-title" data-glean-edit-id="t-c06d42ac">Tool File</p><div class="file-actions"><input id="tool-file" data-skip-annotation="" type="file" hidden=""><button class="outline attachment-upload-button" type="button" id="tool-upload-button">TOOLS UPLOAD</button><span class="file-name" id="tool-file-name">No Tool Attached</span></div></section>
+        <section class="attachment-section" data-glean-id="upload-instructions-attachment"><p class="attachment-title" data-glean-edit-id="t-a0b02a60">Instructions Document</p><div class="file-actions"><input id="instructions-file" data-skip-annotation="" type="file" hidden=""><button class="outline attachment-upload-button" type="button" id="instructions-upload-button">INSTRUCTIONS UPLOAD</button><span class="file-name" id="instructions-file-name">No Instructions Attached</span></div></section>
+      </div>
+      <div class="upload-grid">
+        <div class="field"><label for="upload-title">Title</label><input id="upload-title" data-skip-annotation="" type="text" placeholder="E.g., Discovery Brief Builder"></div>
+        <div class="field"><label for="upload-version">Tool Version Number</label><input id="upload-version" data-skip-annotation="" type="text" placeholder="E.g., 1.0"></div>
+        <div class="field"><label for="upload-creators">Tool Creator(s)</label><input id="upload-creators" data-skip-annotation="" type="text" placeholder="Name each creator"></div>
+        <div class="field full"><label for="upload-short-description">Tool Short Description</label><input class="short-description" id="upload-short-description" data-skip-annotation="" type="text" maxlength="220" placeholder="Summarize The Tool In One Sentence"><p class="field-note"><span id="short-description-count">0</span>/220 Characters · One Sentence</p></div>
+        <div class="field full tag-field"><label for="upload-tags">#TAGS</label><input id="upload-tags" data-skip-annotation="" type="text" placeholder="Enter tags separated by commas"><p class="tags-note" data-glean-edit-id="t-7877920f"><strong class="upload-note-label">NOTE:</strong><br><span class="upload-note-text">- Add tags for the TYPE of tool or what it is used for such as #demos, #Presentations, etc.</span></p></div>
+        <div class="field full detailed-field"><label for="upload-purpose">Tool Detailed Description: Purpose / Benefits</label><textarea id="upload-purpose" data-skip-annotation="" rows="5" placeholder="Describe The Tool’s Purpose, Benefits, And When It Should Be Used"></textarea><p class="field-note" data-glean-edit-id="t-f622b192">Long-Form Text · No Character Limit</p></div>
+        <div class="field role-field"><label>Supported Roles</label><div class="role-checks"><label class="role-option"><input type="checkbox" name="tool-role" value="AE"><span>AE</span></label><label class="role-option"><input type="checkbox" name="tool-role" value="SA"><span>SA</span></label></div></div>
+      </div>
+      <div class="upload-footer"><span class="status" id="upload-status" aria-live="polite">Connecting to the portal backend…</span><button class="primary" id="submit-upload" type="button">SUBMIT</button></div>
+    </section>
+  </div>
+
+  <div class="modal-overlay tool-details-overlay" id="tool-details-modal" hidden="">
+    <section class="modal-dialog tool-details-dialog" role="dialog" aria-modal="true" aria-labelledby="tool-details-title" tabindex="-1" data-glean-id="tool-details-modal">
+      <div class="modal-head"><div><p class="eyebrow" data-glean-edit-id="t-aa884f2a">Tool Details</p><h2 id="tool-details-title" data-skip-annotation="">Tool Information</h2></div><button class="modal-close" type="button" id="close-tool-details" aria-label="Close Tool Details">×</button></div>
+      <div class="upload-grid tool-details-grid" id="tool-details-grid" data-skip-annotation=""></div>
+      <section class="feedback-section" aria-labelledby="feedback-heading"><h3 id="feedback-heading" data-skip-annotation="">Feedback</h3><div class="feedback-body"><div class="feedback-list" id="feedback-list" data-skip-annotation=""></div><div class="upload-grid feedback-form"><div class="field"><label for="feedback-type">Feedback Type</label><select id="feedback-type" data-skip-annotation=""></select></div><div class="field"><label for="feedback-rating">Rating (Optional)</label><select id="feedback-rating"><option value="">No Rating</option><option value="5">5 Stars</option><option value="4">4 Stars</option><option value="3">3 Stars</option><option value="2">2 Stars</option><option value="1">1 Star</option></select></div><div class="field full"><label for="feedback-comment">Comment</label><textarea id="feedback-comment" maxlength="1000" placeholder="What Do You Like, Dislike, Or Want Added?"></textarea></div><div class="field full"><label for="feedback-name">Your Name</label><input id="feedback-name" type="text" maxlength="80"></div></div><p class="feedback-meta" data-glean-edit-id="t-3fa73397">Saved In This Browser Only. Anyone Using This Browser Can Read It.</p><div class="review-send-row"><button type="button" class="primary" id="feedback-submit">SAVE FEEDBACK</button><span class="status" id="feedback-message" aria-live="polite"></span></div></div></section><div class="tool-details-actions"><button class="primary" type="button" id="tool-details-download" data-download="">DOWNLOAD</button><a class="outline" id="tool-details-github" href="#" target="_blank" rel="noopener noreferrer" hidden="">OPEN GITHUB REPOSITORY ↗</a></div>
+    </section>
+  </div>
+
+  <div class="modal-overlay upload-validation-overlay" id="upload-validation-modal" hidden="">
+    <section class="upload-validation-dialog" role="alertdialog" aria-modal="true" aria-labelledby="upload-validation-title" aria-describedby="upload-validation-intro upload-missing-list" tabindex="-1" data-glean-id="upload-validation-dialog">
+      <h2 id="upload-validation-title" data-skip-annotation="">Missing Upload Requirements</h2>
+      <p class="upload-validation-intro" id="upload-validation-intro" data-glean-edit-id="t-9f5d8ab4">Please provide the items below to complete your submission.</p>
+      <ul class="upload-missing-list" id="upload-missing-list"><li data-glean-edit-id="t-bc1ca488">Submit the upload form to check for missing requirements.</li></ul>
+      <button class="primary" type="button" id="close-upload-validation">OK</button>
+    </section>
+  </div>
+
+  <div class="modal-overlay duplicate-upload-overlay" id="duplicate-upload-modal" hidden="">
+    <section class="duplicate-upload-dialog" data-glean-id="duplicate-upload-alert" role="alertdialog" aria-modal="true" aria-labelledby="duplicate-upload-title" aria-describedby="duplicate-upload-message" tabindex="-1">
+      <h2 id="duplicate-upload-title" data-skip-annotation="">DUPLICATE TOOL VERSION</h2>
+      <p id="duplicate-upload-message" data-skip-annotation="">THIS TOOL VERSION HAS ALREADY BEEN UPLOADED.</p>
+      <button class="primary" type="button" id="close-duplicate-upload" data-skip-annotation="">OK</button>
+    </section>
+  </div>
+
+  <div class="modal-overlay upload-success-overlay" id="upload-success-modal" hidden="">
+    <section class="upload-success-dialog" role="alertdialog" aria-modal="true" aria-labelledby="upload-success-title" aria-describedby="upload-success-note" tabindex="-1" data-glean-id="upload-success-confirmation">
+      <h2 id="upload-success-title" data-skip-annotation="">SUBMISSION SUCCESSFUL!</h2>
+      <p id="upload-success-note" data-glean-edit-id="t-f98cfe68">Do you want to submit another tool?</p>
+      <div class="upload-success-actions" data-glean-id="upload-success-actions"><button class="primary" type="button" id="upload-success-yes">YES</button><button class="outline" type="button" id="upload-success-no">NO</button></div>
+    </section>
+  </div>
+
+  <div class="modal-overlay" id="review-modal" hidden="">
+    <section class="modal-dialog review-dialog" role="dialog" aria-modal="true" aria-labelledby="review-modal-title" tabindex="-1" data-glean-id="review-modal-preview">
+      <div class="review-close-strip"><button class="modal-close" type="button" id="close-review-modal" aria-label="Close Review Window">×</button></div><div class="modal-head review-title-head"><div><p class="eyebrow" data-glean-edit-id="t-9d3d4486">Admin Review · Sample Submission</p><h2 id="review-modal-title" data-skip-annotation="">Review Tool</h2></div></div>
+      <p class="upload-help" data-glean-edit-id="t-1f7896e8">Review the submitted details and attachments against the portal requirements before publishing.</p>
+      <div id="review-summary" class="review-summary-grid" data-glean-id="review-summary"></div>
+      <section class="review-checklist" aria-labelledby="review-checklist-title" data-glean-id="review-checklist"><h3 id="review-checklist-title" data-glean-edit-id="t-7ef3619f">Requirement Validation</h3><table class="review-check-table" id="review-checklist-table"><thead><tr><th data-glean-edit-id="t-9225f664">Requirement</th><th data-glean-edit-id="t-7232a073">Submitted Information</th><th data-glean-edit-id="t-a77574f2">Check</th></tr></thead><tbody id="review-checklist-body"></tbody></table></section>
+      <section class="needs-info-panel" id="needs-info-panel" hidden="" data-glean-id="review-email-panel"><h3 data-glean-edit-id="t-35105997">Request More Information</h3><p class="review-recipient" id="review-recipient"></p><p class="review-note" data-glean-edit-id="t-90148c14">Demo only: the SEND action does not connect to Gmail or deliver a message.</p><label class="review-label" for="review-message">Message To Uploader</label><textarea id="review-message" data-skip-annotation="" placeholder="Describe what information or update is needed…"></textarea><div class="review-send-row"><button class="primary" id="send-review-message" type="button">SEND</button><span class="review-email-status" id="review-email-status" aria-live="polite"></span></div></section>
+      <div class="review-actions"><p class="review-submit-status" id="review-submit-status" aria-live="polite"></p><div class="review-action-group"><button class="outline" id="needs-info-button" type="button">NEEDS INFO</button><button class="primary" id="submit-review" type="button">SUBMIT</button></div></div>
+    </section>
+  </div>
+
+  <div class="modal-overlay delete-modal-overlay" id="delete-modal" hidden="">
+    <section class="delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-confirmation-title" aria-describedby="delete-confirmation-copy delete-selection-summary delete-modal-note" tabindex="-1" data-glean-id="delete-confirmation-dialog">
+      <h2 id="delete-confirmation-title" data-skip-annotation="">Confirm Deletion</h2>
+      <p class="delete-confirmation-copy" id="delete-confirmation-copy" data-skip-annotation="">ARE YOU SURE YOU WANT TO DELETE THESE TOOLS?</p>
+      <p class="delete-selection-summary" id="delete-selection-summary" aria-live="polite"></p>
+      <p class="delete-modal-note" data-glean-edit-id="t-e93b43a1">Preview only: YES removes selected sample entries here; no uploaded tool files are deleted.</p>
+      <div class="delete-modal-actions"><button class="primary" id="confirm-delete" type="button">YES</button><button class="page-button" id="cancel-delete" type="button">NO</button></div>
+    </section>
+  </div>
+
+  <aside class="policy" data-glean-id="download-policy" data-glean-edit-id="t-98a14e5d"><strong>Download Counting Rule:</strong> Count one download per signed-in user per tool version. A repeat download of the same version does not increment the total; a different version does. In the live implementation, record the user ID, tool ID, version ID, and first-download timestamp to enforce this rule.</aside>
+  <p class="footer" data-glean-edit-id="t-3db1c0e3">Uploads, reviews, and feedback are stored in MongoDB. Gmail messages are not sent. Brand Color And Typography Direction Are Based On MongoDB’s Public Design Guidance; Proprietary Typeface Families Use Local Fallbacks Here.</p>
+</main>
+<script src="portal.js"></script>
+
+</body></html>

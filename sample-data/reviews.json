@@ -1,0 +1,92 @@
+[
+  {
+    "id": "rq-atlas-demo",
+    "title": "Atlas Launch Demo Companion",
+    "creator": "Riley Stone",
+    "uploaded": "2026-12-16",
+    "version": "1.2",
+    "shortDescription": "A guided demo path for showing Atlas capabilities through a customer workload.",
+    "detailDescription": "Helps field teams tailor an Atlas demo to a customer scenario, keep the narrative focused, and capture follow-up actions.",
+    "categories": [
+      "Demos",
+      "Technical Guidance"
+    ],
+    "roles": [
+      "Field SA",
+      "Demo Specialist"
+    ],
+    "toolFile": "atlas-launch-demo-companion-v1.2.zip",
+    "infoFile": "atlas-launch-demo-guide.pdf",
+    "signal": "Review Due",
+    "status": "Pending Review",
+    "document": {
+      "purpose": "Guide a customer-specific Atlas demonstration.",
+      "benefits": "Provides a reusable narrative, reduces setup time, and makes follow-up actions clear.",
+      "context": "Use after discovery when a relevant workload and audience are known.",
+      "directions": "Choose a scenario, configure the sample data, follow the demo sequence, and adapt the closing discussion to the customer.",
+      "requirements": "Requires an Atlas test project and the sample dataset included with the tool."
+    },
+    "rating": 4.3,
+    "source": "demo-sample"
+  },
+  {
+    "id": "rq-customer-signals",
+    "title": "Customer Signal Research Pack",
+    "creator": "Elena Ruiz",
+    "uploaded": "2026-12-17",
+    "version": "",
+    "shortDescription": "A source-led worksheet for organizing account research into customer signals.",
+    "detailDescription": "Collects evidence and turns it into a concise research brief for field planning.",
+    "categories": [
+      "Customer Research",
+      "Meeting Prep"
+    ],
+    "roles": [
+      "Field SA",
+      "Enterprise SA"
+    ],
+    "toolFile": "customer-signal-research-pack.xlsx",
+    "infoFile": "customer-signal-research-guide.pdf",
+    "signal": "Missing Version",
+    "status": "Pending Review",
+    "document": {
+      "purpose": "Organize research for account planning.",
+      "benefits": "Makes source evidence and customer implications easier to review.",
+      "context": "Use before account or meeting planning.",
+      "directions": "Record each source, date, signal, and implication, then review gaps with the account team.",
+      "requirements": "Use current, attributable sources."
+    },
+    "rating": 4.2,
+    "source": "demo-sample"
+  },
+  {
+    "id": "rq-competitive-brief",
+    "title": "Competitive Brief Builder",
+    "creator": "Jordan Miles",
+    "uploaded": "2026-12-18",
+    "version": "0.9",
+    "shortDescription": "A structured template for preparing a customer-specific competitive brief.",
+    "detailDescription": "Helps SAs connect customer priorities to competitive discovery and a concise response plan.",
+    "categories": [
+      "Competitive",
+      "Sales Process"
+    ],
+    "roles": [
+      "Field SA",
+      "Specialist SA"
+    ],
+    "toolFile": "competitive-brief-builder-v0.9.xlsx",
+    "infoFile": "",
+    "signal": "Missing Info Document",
+    "status": "Pending Review",
+    "document": {
+      "purpose": "",
+      "benefits": "",
+      "context": "",
+      "directions": "",
+      "requirements": ""
+    },
+    "rating": 4.1,
+    "source": "demo-sample"
+  }
+]

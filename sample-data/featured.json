@@ -1,0 +1,122 @@
+[
+  {
+    "id": "t01",
+    "title": "Discovery Brief Builder",
+    "category": "Meeting Prep",
+    "rating": 4.98,
+    "reviews": 83,
+    "downloads": 286,
+    "owner": "Priya K.",
+    "description": "Account context to first-meeting brief and question plan.",
+    "rank": 1,
+    "source": "demo-sample"
+  },
+  {
+    "id": "t02",
+    "title": "Atlas Architecture Review",
+    "category": "Technical Guidance",
+    "rating": 4.91,
+    "reviews": 76,
+    "downloads": 219,
+    "owner": "Marcus L.",
+    "description": "A guided review for workload, resilience, and operations.",
+    "rank": 2,
+    "source": "demo-sample"
+  },
+  {
+    "id": "t03",
+    "title": "Migration Readiness Map",
+    "category": "Technical Guidance",
+    "rating": 4.87,
+    "reviews": 51,
+    "downloads": 196,
+    "owner": "Avery C.",
+    "description": "Surface risks and next steps for migration discovery.",
+    "rank": 3,
+    "source": "demo-sample"
+  },
+  {
+    "id": "t04",
+    "title": "Account Research Radar",
+    "category": "Customer Research",
+    "rating": 4.78,
+    "reviews": 44,
+    "downloads": 174,
+    "owner": "Elena R.",
+    "description": "A source-led account research prompt pack.",
+    "rank": 4,
+    "source": "demo-sample"
+  },
+  {
+    "id": "t05",
+    "title": "Objection Practice Cards",
+    "category": "Sales Process",
+    "rating": 4.71,
+    "reviews": 39,
+    "downloads": 158,
+    "owner": "Jordan M.",
+    "description": "Practice prompts for common sales conversation turns.",
+    "rank": 5,
+    "source": "demo-sample"
+  },
+  {
+    "id": "t06",
+    "title": "Competitive Conversation Map",
+    "category": "Competitive",
+    "rating": 4.66,
+    "reviews": 35,
+    "downloads": 142,
+    "owner": "Riley S.",
+    "description": "Structure competitive discovery around customer needs.",
+    "rank": 6,
+    "source": "demo-sample"
+  },
+  {
+    "id": "t07",
+    "title": "Live Demo Storyboard",
+    "category": "Demos",
+    "rating": 4.58,
+    "reviews": 31,
+    "downloads": 128,
+    "owner": "Casey T.",
+    "description": "Shape a customer-specific demo narrative and flow.",
+    "rank": 7,
+    "source": "demo-sample"
+  },
+  {
+    "id": "t08",
+    "title": "Executive Meeting Planner",
+    "category": "Meeting Prep",
+    "rating": 4.52,
+    "reviews": 29,
+    "downloads": 117,
+    "owner": "Morgan P.",
+    "description": "Prepare outcomes, roles, agenda, and executive questions.",
+    "rank": 8,
+    "source": "demo-sample"
+  },
+  {
+    "id": "t09",
+    "title": "Workload Discovery Canvas",
+    "category": "Technical Guidance",
+    "rating": 4.45,
+    "reviews": 26,
+    "downloads": 103,
+    "owner": "Quinn D.",
+    "description": "Capture workload patterns and technical constraints.",
+    "rank": 9,
+    "source": "demo-sample"
+  },
+  {
+    "id": "t10",
+    "title": "Value Narrative Builder",
+    "category": "Sales Process",
+    "rating": 4.39,
+    "reviews": 23,
+    "downloads": 96,
+    "owner": "Taylor W.",
+    "description": "Connect customer priorities to a concise value story.",
+    "rank": 10,
+    "source": "demo-sample"
+  }
+]

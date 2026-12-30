@@ -1,0 +1,198 @@
+
+hy4-flash
+
+
+Primary Key
+grove_B0hWQ1MD92KjeE8Sp4IvEaVfkSePngP0MUH3GE3e
+
+Secondary Key
+grove_CfLhTnk4tafaZOkXSumPmPr1tcWVRtesYuYmwwQu
+
+
+export GROVE_API_KEY='grove_B0hWQ1MD92KjeE8Sp4IvEaVfkSePngP0MUH3GE3e'
+
+
+
+curl -X POST "https://ai-gateway.corp.mongodb.com/openai/v1/chat/completions" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $GROVE_API_KEY" \
+  -d '{
+    "model": "hy4-flash",
+    "messages": [
+      {"role": "user", "content": "Hello!"}
+    ]
+  }'
+
+cd /path/to/your/project
+grok
+
+
+-----------
+
+Copy and data notes
+
+• “SUBMISSION SUCCESSFULL!” has an extra L.
+• “ARE YOU SURE YOU WANT TO DELETE THESE TOOLS??” has an extra question mark.
+• “Hackathon's Tools” reads like one hackathon owns the tools. “Hackathon Tools” matches the subtitle.
+• “46 Sample Comments” is static. The theme bars are 18, 12, and 7.
+• Usage is labeled as 2026 sample buckets. A custom range of 01-01-2026 to 03-15-2026 correctly used January through March.
+• Featured cards always show five stars, then the numeric rating. A 4.39 tool still shows ★★★★★.
+• Sample versions such as v4.3 and v5.0 are generated from the title index, not from a real version history.
+
+---
+
+I'll review the SA Field Generated Tools Portal v 3.17 HTML file. First I'm locating it and reading its structure.
+
+Task killed in 8.1s: Search home for the portal HTML
+
+The file is about 2,500 lines. I'll read it in sections and map the structure before reviewing.
+
+The page is a large single-file portal. I'll extract the application logic and check for bugs, accessibility issues, and broken interactions.
+
+The markup is mapped. Next I'll extract the interaction logic and check it for real defects.
+
+I'll load the page and exercise the main flows so the review is based on what actually happens.
+
+I'll run the page in a headless browser and check the main flows for real failures.
+
+Chrome is available. I'll open the portal and run the main interactions.
+
+The page renders, but the inventory count does not match the rows. I'll check that mismatch and a few other logic bugs.
+
+A review-queue button looks broken. I'll confirm that and check a few other interaction bugs.
+
+The leaked template was a false alarm. I'll drive the page with Chrome's debugger and check the interactions that looked suspicious.
+
+One script error showed up on load. I'll confirm it and check a few more edge cases.
+
+Print and the workbook look off. I'll confirm both before writing the review.
+
+The catalog sheet is capped. I'll confirm how many tool rows the Excel template can hold.
+
+The template has room past the filter. I'll check whether extra catalog rows are written or dropped.
+
+The catalog did include the extra row. I'll check whether the dashboard sheet drops content past its template.
+
+This is a working local preview of a field-tools library, and the main browse, filter, upload, review, and feedback flows run. The numbers on the admin overview do not match the inventory, and a few copy and accessibility gaps will show up in a stakeholder review.
+
+I opened SA Field Generated Tools Portal v 3.17.html in headless Chrome and exercised User and Admin mode, tag filters, sorting, pagination, tool details, upload validation, duplicate detection, delete, the review queue, feedback, date ranges, column resize, and the Excel export.
+
+What the page is
+
+It is a single self-contained HTML preview for a MongoDB SA field-tools portal. It opens in Admin mode as Tim Sandy. User mode shows carousels. Admin mode shows metrics, a usage chart, a review queue, and tables. Uploads, feedback, and deletions stay in this browser. Downloads, Gmail, and publishing are simulated. The footer says that clearly. The embedded Glean text-binding script only runs inside Grok.
+
+What works
+
+• User and Admin mode switch correctly. Admin-only panels hide in User mode, and the carousels hide in Admin mode.
+• Tag filters, column sort, pagination, and column resize work. The Demos filter correctly shows 12 of 73 tools.
+• Empty upload is blocked and lists the missing fields. A duplicate title and version opens the duplicate dialog. A complete local upload saves and reloads from localStorage.
+• Tool details, feedback save, and the admin feedback queue work. The first review item can be published only when every requirement is present.
+• Custom dates reject 02-31-2026. GitHub URL parsing accepts HTTPS github.com repo, blob, and tree links and rejects HTTP and other hosts.
+• The detailed report builds a 294 KB workbook. With 74 tools, the catalog sheet included every row through row 77.
+
+Issues that matter
+
+Admin metrics do not match the inventory. The cards are hardcoded: 128 published tools, 4.6 average, 382 ratings. The live inventory is 73 tools, average about 3.95, and 901 ratings. Downloads do update (4,088). Library Health says 9 missing instructions and 6 low ratings. The data has 12 tools without instructions and 21 rated below 3.5. A reviewer comparing the cards to the table will treat the overview as wrong.
+
+The footer contradicts the upload behavior. The footer says uploads, ratings, comments, and download events are not persisted. Uploads and feedback are persisted in this browser. The upload status line says that. Those two statements should agree.
+
+PDF print can drop rows. Admin print sets a flag to show every inventory row, then renderTable() hides every [data-admin-only] element, including that flag’s reason for existing. A synthetic beforeprint expanded the table to 74 rows, so the handler itself works. A real browser print event can fire after layout, which means the PDF can still be the 25-row page. Worth confirming in the print dialog.
+
+Opening the file outside Grok throws. Line 2485 calls window.GleanBridge.postMessage with no guard. Chrome reports Cannot read properties of undefined (reading 'postMessage'). The portal still loads. The next line, GleanBridge.onMessage, never runs.
+
+Upload rules disagree with each other. The review checklist requires at least one tag. Submit does not. A tool with no tags saved as Technical Guidance. The note says “TOOL UPLOAD.” The button says “TOOLS UPLOAD.”
+
+Dialogs are not trapped. Escape closes the top dialog, and overlay clicks work. Tab is not held inside the dialog, and focus is not fully restored. Sortable headers are focusable, which is good. There is no skip link, and the top bar has brand and user only. The .nav styles have nothing to attach to.
+
+Copy and data notes
+
+• “SUBMISSION SUCCESSFULL!” has an extra L.
+• “ARE YOU SURE YOU WANT TO DELETE THESE TOOLS??” has an extra question mark.
+• “Hackathon's Tools” reads like one hackathon owns the tools. “Hackathon Tools” matches the subtitle.
+• “46 Sample Comments” is static. The theme bars are 18, 12, and 7.
+• Usage is labeled as 2026 sample buckets. A custom range of 01-01-2026 to 03-15-2026 correctly used January through March.
+• Featured cards always show five stars, then the numeric rating. A 4.39 tool still shows ★★★★★.
+• Sample versions such as v4.3 and v5.0 are generated from the title index, not from a real version history.
+
+Scope
+
+This is a layout preview, and it behaves like one. The interactions that are supposed to be local work. Before a stakeholder walkthrough, I would sync the admin cards and Library Health to the inventory, fix the footer, and confirm PDF REPORT in the real print dialog.
+
+
+----
+
+# Database name (default: sa_field_tools)
+MONGODB_DB=sa_field_tools
+PORT=3000
+
+----
+
+PROMPT: I am seeing data from the database in Review Queue, Highest Rated Tools (Top 10), #1 Rated Tool - Per Tag, and All Uploaded Tools, but statistics at the top of the page and Usage over time and Library Health all look like dummy data. Please review and create a plan to correct. If it needs to be done in stages, give me a list of prompts to give you in order to complete the overall task.
+
+PLAN:
+
+# Drive admin overview from the catalog
+
+The tables you named already render from the loaded `tools` and `reviewQueueItems` arrays. The top statistics, Usage Over Time, and Library Health do not. They are still the prototype numbers baked into `SA Field Generated Tools Portal.html` and `public/portal.js`.
+
+## What is live today
+
+- Review Queue, Highest Rated Tools, #1 Rated Tool per tag, and All Uploaded Tools render from the catalog returned by `GET /api/catalog`.
+- Downloads · All Time is the one top card that is recalculated. `renderAllTimeDownloads()` sums `tools[].downloads`. The other three cards stay at 128, 4.6, and 382.
+- Usage Over Time always charts the hardcoded `usageData` object. Custom dates only slice the 2026 monthly sample buckets. The footnote says the counts are illustrative.
+- Library Health is three hardcoded values: 14 Needs Review, 9 Missing Instructions, 6 Low Rating. The subtitle still says “Sample Content Checks.”
+- Recent Activity is also dummy: three fixed titles, with dates shifted by `data-relative-days`. It sits between Usage and Library Health, so it will still look fake after those two are fixed.
+
+## Rules for the real numbers
+
+Use the current catalog. Do not add a new collection in the first stages.
+
+- Published Tools: count of current tools, excluding `isOldVersion`.
+- Average Star Rating: mean of `rating` on those tools, shown to one decimal. Show 0.0 when there are no ratings.
+- Star Ratings Submitted: sum of `reviews` on those tools.
+- Downloads · All Time: keep the existing sum of `downloads`.
+- Needs Review: review-queue items whose status is not `Published`.
+- Missing Instructions: current tools with `instructions` false or no instruction file name.
+- Low Rating: current tools with `rating` below 3.5.
+- Usage uploads: count tools whose `date` falls in each bucket.
+- Usage downloads: sum `downloads` for tools whose `date` falls in each bucket. These are current totals attributed to the upload date, because individual download events are not stored.
+- Site Access: omit this series. There is no visit log. Remove it from the chart, legend, and footnote so the panel does not keep a fake third line.
+- Recent Activity, if included: latest three events from tool `updatedAt` or `date` (“Uploaded” or “Updated”) and feedback `date` (“New Comment”).
+
+Refresh these panels whenever the catalog is applied and after upload, publish, delete, and feedback save. The same function should run for database data and for sample data, so a failed connection still shows numbers that match the sample catalog.
+
+## Stages
+
+Do these in order. Each stage should leave the page working.
+
+1. Replace the four top cards with values computed from the loaded catalog, and refresh them with the other admin panels.
+2. Replace Library Health with the three catalog checks, and change the subtitle from “Sample Content Checks” to “Content Checks.”
+3. Build Usage Over Time from tool dates for the existing timeframes and the custom date range. Remove the Site Access series and the sample-data footnote.
+4. Replace Recent Activity with the latest catalog and feedback events so that panel matches the others.
+
+## Prompts to run in order
+
+1. Replace the Admin Overview statistic cards with counts calculated from the loaded tool catalog. Published Tools, Average Star Rating, Star Ratings Submitted, and Downloads · All Time must match the tools currently shown, and they must refresh after the catalog loads and after upload, publish, or delete.
+
+2. Replace the Library Health numbers with live checks from the loaded catalog and review queue. Needs Review is unpublished review items, Missing Instructions is current tools without instructions, and Low Rating is current tools rated below 3.5. Remove the sample-content wording.
+
+3. Rebuild Usage Over Time from tool upload dates and download totals in the loaded catalog. Keep the timeframe selector and custom date range. Remove the Site Access series and every note that says the chart is illustrative sample data.
+
+4. Replace Recent Activity with the latest uploads, updates, and feedback comments from the loaded catalog. Show the real tool name, event, and date, and refresh it when the catalog or feedback changes.
+
+-----
+
+I'm going to try to shift this over into VS Code, can you save your state so that we can pick up with the context of this session inside of the VS Code window?
+
+The conversation is already saved. I'll write a short handoff in the portal folder so the next session can pick up the project state.
+
+The conversation is already saved. I also wrote SESSION-HANDOFF.md in the portal folder so the next window has the project state and the paused rating thread.
+
+In the VS Code terminal, from the portal folder, run:
+
+cd "/Users/tom.cordovacaddes/Documents/Demos/SA Field Generated Tools Portal"
+grok --resume 01a2c7df-e153-7033-a22c-b46010cae838
+
+The session title is Portal Review, Copy Fixes, MongoDB Backend. If that command does not find it from the portal folder, run it from /Users/tom.cordovacaddes/Documents/Tools, or use /resume and search for the title.
+
+The handoff file records the file layout, what is already wired to MongoDB, and why Average Star Rating is still 0.0.

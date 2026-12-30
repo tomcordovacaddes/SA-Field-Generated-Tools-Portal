@@ -1,0 +1,34 @@
+[
+  {
+    "id": "portal",
+    "mandatoryTags": [
+      "Demos",
+      "Technical Guidance",
+      "Sales Process",
+      "Meeting Prep"
+    ],
+    "categories": [
+      "Demos",
+      "Technical Guidance",
+      "Sales Process",
+      "Meeting Prep",
+      "Customer Research",
+      "Competitive"
+    ],
+    "usageMetrics": [
+      {
+        "key": "uploads",
+        "label": "Uploads"
+      },
+      {
+        "key": "downloads",
+        "label": "Downloads"
+      },
+      {
+        "key": "access",
+        "label": "Site Access"
+      }
+    ],
+    "source": "demo-sample"
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "name": "sa-field-tools-portal",
+  "version": "3.17.0",
+  "private": true,
+  "description": "SA Field Generated Tools Portal backend with MongoDB storage.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "load-sample": "node load-sample-data.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^4.21.2",
+    "mongodb": "^6.12.0"
+  }
+}

@@ -1,0 +1,75 @@
+# SA Field Generated Tools Portal
+
+The SA Field Generated Tools Portal is a local web app for browsing, uploading, reviewing, and giving feedback on field-generated tools. It is a single-page interface served by a Node.js backend, with MongoDB as the store for tools, review items, and feedback.
+
+Open the app at `http://127.0.0.1:3000/` after the server is running.
+
+## What it does
+
+The page has two modes:
+
+- **User mode** shows featured and hackathon tool carousels, plus tool details, downloads, and feedback.
+- **Admin mode** shows the library overview, usage chart, review queue, feedback queue, and the full uploaded-tools table.
+
+From the page you can:
+
+- Filter and sort the uploaded tools, and page through the inventory.
+- Upload a tool, including an optional GitHub repository link and instruction file.
+- Review a submission and publish it into the tool catalog when its required information is present.
+- Leave feedback and a star rating on a tool.
+- Delete selected tools from the catalog.
+- Download a detailed Excel report of the current library view.
+
+Uploads, published reviews, deletions, and feedback are saved to MongoDB when the server is connected. Gmail messages and file downloads are simulated in the page. They are not sent or stored as files.
+
+The Admin Overview cards, Library Health checks, Usage Over Time chart, and Recent Activity list are calculated from the loaded catalog and feedback. If MongoDB is not configured or the connection fails, the page shows its built-in sample catalog and a banner that says what happened. Those sample records are not written to the database unless you load them with the sample-data command.
+
+## Project files
+
+- `SA Field Generated Tools Portal.html` is the page.
+- `public/portal.js` is the page script.
+- `public/index.html` is a shortcut the server uses to serve the page.
+- `server.js` is the Node.js server.
+- `sample-data/` holds JSON documents exported from the original demo catalog.
+- `load-sample-data.js` loads those documents into MongoDB.
+
+## Configure and run the server
+
+You need Node.js and a MongoDB deployment. The deployment can be a local MongoDB server or a MongoDB Atlas cluster.
+
+1. Install the dependencies from this folder:
+
+```bash
+cd "/Users/tom.cordovacaddes/Documents/Demos/SA Field Generated Tools Portal"
+npm install
+```
+
+2. Create a `.env` file in this folder. You can start from `.env.example`:
+
+```bash
+MONGODB_URI=mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/?retryWrites=true&w=majority
+MONGODB_DB=sa_field_tools
+PORT=3000
+```
+
+`MONGODB_URI` is the connection string. `MONGODB_DB` is the database name. If `MONGODB_DB` is empty, the server uses `sa_field_tools`. `PORT` is optional and defaults to `3000`.
+
+The server reads `.env` on startup. A connection string set only in the shell is replaced by the value in `.env` when that file exists. To point one run at a different file, set `PORTAL_ENV_FILE` to that file's path before starting the server.
+
+3. Start the server:
+
+```bash
+npm start
+```
+
+4. Open `http://127.0.0.1:3000/`.
+
+The status line under the upload controls says which database is connected. If `MONGODB_URI` is missing, the banner says **No Database Specified**. If the string is set but MongoDB cannot be reached, the banner says **Database Connection Failed**. In both cases the page still opens and shows sample data.
+
+To load the original demo catalog into the configured database:
+
+```bash
+npm run load-sample
+```
+
+That command upserts the documents in `sample-data/` into the `tools`, `reviews`, `featured`, `usage`, and `settings` collections. The page reads `tools`, `reviews`, and `feedback` when it loads the catalog.

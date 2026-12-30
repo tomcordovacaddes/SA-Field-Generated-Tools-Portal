@@ -1,0 +1,192 @@
+[{
+  "_id": {
+    "$oid": "6b35439001c5b02613c725cd"
+  },
+  "id": "local-tool-1798652816370-ltz0jk",
+  "categories": [
+    "Technical Guidance"
+  ],
+  "category": "Technical Guidance",
+  "creators": "Chris Chapman, bradybyrd-mongodb",
+  "date": "2026-12-30",
+  "description": "sample applications using mongodb",
+  "downloads": 0,
+  "githubMetadata": {
+    "schemaVersion": 1,
+    "apiFallbackUsed": false,
+    "resolvedUrl": "https://github.com/chapmancl/mongo-examples",
+    "enteredUrl": "https://github.com/chapmancl/mongo-examples",
+    "resolvedAt": "12-30-2026",
+    "ownerProfileName": "Chris Chapman",
+    "contributors": [
+      "Chris Chapman",
+      "bradybyrd-mongodb"
+    ],
+    "repository": {
+      "name": "mongo-examples",
+      "fullName": "chapmancl/mongo-examples",
+      "ownerLogin": "chapmancl",
+      "ownerProfileName": "Chris Chapman",
+      "url": "https://github.com/chapmancl/mongo-examples",
+      "description": "sample applications using mongodb",
+      "homepage": "",
+      "defaultBranch": "main",
+      "language": "Python",
+      "license": "Apache-2.0",
+      "stars": 5,
+      "forks": 2,
+      "watchers": 5,
+      "topics": [],
+      "createdAt": "08-29-2025",
+      "updatedAt": "12-09-2026"
+    },
+    "target": {
+      "mode": "repository",
+      "path": "",
+      "ref": "",
+      "name": "mongo-examples",
+      "type": "repository"
+    },
+    "release": {
+      "version": "v0.2.0-alpha",
+      "text": "",
+      "publishedAt": "",
+      "url": ""
+    },
+    "readme": {
+      "available": true,
+      "content": "# MongoDB Examples with AI and Vector Search\r\n\r\nThis repository contains complementary projects that demonstrate MongoDB Atlas\r\nintegration with AI services, vector search capabilities, and Model Context\r\nProtocol (MCP) implementations for the MongoDB sample Airbnb dataset. Each\r\nproject owns its own setup instructions in its own README; this page is a map\r\nof what lives where and why it matters.\r\n\r\n![AgenticArchitecture.png](AgenticArchitecture.png)\r\n\r\n## Projects\r\n\r\n### [MongoMCP/](./MongoMCP/README.md) — MongoDB MCP Server\r\n\r\nA configurable Model Context Protocol server that dynamically loads tool\r\nconfigurations from MongoDB and exposes vector search, Atlas Search, and\r\naggregation queries to AI agents. It includes a Flask + React Web UI backed by\r\nAmazon Bedrock. This is the core project in the repository, and the one worth\r\nstarting with if you want to see MCP, vector search, and a durable memory\r\nlayer working together end to end.\r\n\r\n- [MongoMCP/README.md](./MongoMCP/README.md) — architecture, prerequisites, and setup for the server and Web UI.\r\n- [MongoMCP/webui/README.md](./MongoMCP/webui/README.md) — running and configuring the Web UI frontend on its own.\r\n- [MongoMCP/tools/](./MongoMCP/tools/) — `mongosetup.py` and related scripts that seed the `mcp_config` database, collections, and a default agent token.\r\n\r\n**Why it matters:** MongoMCP treats AI memory as more than retrieved text\r\npasted into a prompt. It mounts a typed, scoped, and versioned memory\r\nsubstrate through MCP, so retrieval procedures can be authored once by an AI\r\nand executed deterministically forever after, rather than reimprovised every\r\nturn. Scopes become runtime-enforced access modifiers, strategies become\r\nvirtual methods with genuine dispatch, and authored query functions become\r\ncompiled, versioned methods that stateless agents can call by name instead of\r\nrediscovering. The full design is written up under\r\n[`MongoMCP/docs/`](./MongoMCP/docs/):\r\n\r\n- [Memory As A System Primitive](./MongoMCP/docs/memory-as-a-system-primitive.md) — the conceptual essay: why memory needs typed records, scopes, versioned strategies, and a determinism boundary between fuzzy search and mechanical execution.\r\n- [Memory Architecture And Decisions](./MongoMCP/docs/memory-architecture.md) — the concrete data model: episodic vs. semantic collections, access scopes, and record fields.\r\n- [Memory Workflow](./MongoMCP/docs/memory-workflow.md) — the operational loop agents follow to recall, ground, and retain knowledge, with sequence diagrams.\r\n\r\n**Context engineering, not just prompting:** feeding a model more retrieved\r\ntext is not the same as giving it the right context. The determinism problem\r\nin [Memory As A System Primitive](./MongoMCP/docs/memory-as-a-system-primitive.md#part-2-the-determinism-problem)\r\nquarantines nondeterminism to a single fuzzy hop (hybrid search), then hands\r\noff to typed, read-only, inspectable steps, so a result's shape and\r\ndestination are known in advance instead of reconstructed by the model on\r\nevery turn. That is what keeps context windows small and cost tied to the\r\ndecision being made, not the size of the underlying data.\r\n\r\nVersioned strategies and query functions also close the loop between humans\r\nand agents. Every retrieval that lands or misses, every correction a user\r\nmakes, and every promotion from draft to published passes through use, and the\r\nfull version history means \"why did behavior change?\" is a memory query\r\ninstead of an archaeology project. See the [feedback loop\r\nsection](./MongoMCP/docs/memory-as-a-system-primitive.md#part-2-the-determinism-problem)\r\nof the essay and the lifecycle rules in [Memory Architecture And\r\nDecisions](./MongoMCP/docs/memory-architecture.md) for how draft, published,\r\nand retired states keep that loop auditable and reversible.\r\n\r\n### [mcpclient/](./mcpclient/README.md) — Example MCP Clients\r\n\r\nStandalone Python clients that connect to the MongoMCP server (or the prior\r\n`dynamicmcp` server) and AWS Bedrock to process user queries with Claude,\r\nusing MCP tool calling. Useful as a minimal reference for how a client\r\nauthenticates, discovers tools, and drives a conversation loop against the\r\nserver, without the Web UI in the way.\r\n\r\n- [mcpclient/README.md](./mcpclient/README.md) — available clients, caching behavior, and usage.\r\n\r\n### [ASPvectorize/](./ASPvectorize/)\r\n\r\nScripts for configuring MongoDB Atlas Stream Processing to vectorize incoming\r\nAirbnb documents on the fly, rather than embedding a static dataset up front.\r\nUseful if you want to see how vector embeddings can be produced continuously\r\nfrom a live stream instead of a one-time batch job.\r\n\r\n### [PriorVersions/](./PriorVersions/)\r\n\r\nEarlier iterations of the MCP server, Web UI, and search implementations,\r\nkept for reference. Each subfolder has its own README describing what it was\r\nexploring; start with the current [MongoMCP/](./MongoMCP/README.md) project\r\nunless you specifically need the history.\r\n\r\n## License\r\n\r\nSee [LICENSE](./LICENSE) file for details.\r\n",
+      "truncated": false
+    },
+    "treeEntryCount": 232
+  },
+  "githubResolved": true,
+  "githubUrl": "https://github.com/chapmancl/mongo-examples",
+  "hackathonYears": [],
+  "instructions": true,
+  "instructionsFileName": "GitHub README",
+  "isOldVersion": false,
+  "localStored": true,
+  "purpose": "MongoDB Examples with AI and Vector Search This repository contains complementary projects that demonstrate MongoDB Atlas integration with AI services, vector search capabilities, and Model Context Protocol (MCP) implementations for the MongoDB sample Airbnb dataset. Each project owns its own setup instructions in its own README; this page is a map of what lives where and why it matters. Projects MongoMCP/ — MongoDB MCP Server A configurable Model Context Protocol server that dynamically loads tool configurations from MongoDB and exposes vector search, Atlas Search, and aggregation queries to AI agents. It includes a Flask + React Web UI backed by Amazon Bedrock. This is the core project in the repository, and the one worth starting with if you want to see MCP, vector search, and a durable memory layer working together end to end. MongoMCP/README.md — architecture, prerequisites, and setup for the server and Web UI. MongoMCP/webui/README.md — running and configuring the Web UI frontend on its own. MongoMCP/tools/ — mongosetup.py and related scripts that seed the mcpconfig database, collections, and a default agent token. Why it matters: MongoMCP treats AI memory as more than retrieved text pasted into a prompt. It mounts a typed, scoped, and versioned memory substrate through MCP, so retrieval procedures can be authored once by an AI and executed deterministically forever after, rather than reimprovised every turn. Scopes become runtime-enforced access modifiers, strategies become virtual methods with genuine dispatch, and authored query functions become compiled, versioned methods that stateless agents can call by name instead of rediscovering. The full design is written up under MongoMCP/docs/: Memory As A System Primitive — the conceptual essay: why memory needs type",
+  "rating": 0,
+  "reviews": 0,
+  "roles": "SA",
+  "tags": [],
+  "title": "mongo-examples",
+  "toolFileName": "",
+  "updatedAt": "2026-12-30T17:46:56.390Z",
+  "version": "v0.2.0-alpha"
+},
+{
+  "_id": {
+    "$oid": "6b354a728ba80e75448a6e68"
+  },
+  "id": "local-tool-1798654578004-x60v61",
+  "categories": [
+    "Technical Guidance"
+  ],
+  "category": "Technical Guidance",
+  "creators": "Rory Pruvot, anujbpanchal, anujpanchal57",
+  "date": "2026-12-30",
+  "description": "Creates an amplify app that helps in query caching and storing data in offline mode",
+  "downloads": 0,
+  "githubMetadata": {
+    "schemaVersion": 1,
+    "apiFallbackUsed": false,
+    "resolvedUrl": "https://github.com/redking4/amplify-mongodb-tanstack-offline",
+    "enteredUrl": "https://github.com/redking4/amplify-mongodb-tanstack-offline",
+    "resolvedAt": "12-30-2026",
+    "ownerProfileName": "Rory Pruvot",
+    "contributors": [
+      "Rory Pruvot",
+      "anujbpanchal",
+      "anujpanchal57"
+    ],
+    "repository": {
+      "name": "amplify-mongodb-tanstack-offline",
+      "fullName": "redking4/amplify-mongodb-tanstack-offline",
+      "ownerLogin": "redking4",
+      "ownerProfileName": "Rory Pruvot",
+      "url": "https://github.com/redking4/amplify-mongodb-tanstack-offline",
+      "description": "Creates an amplify app that helps in query caching and storing data in offline mode",
+      "homepage": "",
+      "defaultBranch": "main",
+      "language": "",
+      "license": "MIT",
+      "stars": 0,
+      "forks": 0,
+      "watchers": 0,
+      "topics": [],
+      "createdAt": "04-04-2025",
+      "updatedAt": "04-04-2025"
+    },
+    "target": {
+      "mode": "repository",
+      "path": "",
+      "ref": "",
+      "name": "amplify-mongodb-tanstack-offline",
+      "type": "repository"
+    },
+    "release": {
+      "version": "",
+      "text": "",
+      "publishedAt": "",
+      "url": ""
+    },
+    "readme": {
+      "available": true,
+      "content": "\n# Offline caching app with AWS Amplify, Tanstack, AppSync and MongoDB Atlas\n\nThis application demonstrates how to implement Optimistic UI with AWS Amplify, AWS AppSync, and MongoDB Atlas, allowing MongoDB CRUD operations to be rendered immediately on the UI before the request roundtrip has completed.  The implementation leverages [TanStack Query](https://tanstack.com/query/latest/docs/react/overview) and is based on this [AWS Amplify Doc](https://docs.amplify.aws/react/build-a-backend/data/optimistic-ui/).  This application is effectively a re-implementation of a [Amplify MongoDB Atlas Todo](https://github.com/mongodb-partners/amplify_appsync_mongodb_atlas_startup) but now with offline capabilities.\n\n\n By leveraging TanStack Query's caching mechanisms, the app ensures data availability even without an active network connection. AWS Amplify streamlines the development process, while AWS AppSync provides a robust GraphQL API layer, and MongoDB Atlas offers a scalable database solution. This integration showcases how TanStack Query's offline caching can be effectively utilized within a full-stack application architecture. \n\n Note: In our solution, we implemented simple optimistic first-past-the-post conflict resolution.  This may or may not suite your production needs.  If you have an idea on how to improve the code, we free to submit your PRs! \n\n## Target Architecture \n\n![Reference Architecture](/Images/Amplfi%20Tanstack%20Github%20ref%20arch.png)\n\n## Prerequisites\n\n[MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register)\n\n[AWS Account](https://aws.amazon.com/free/)\n\n\n## Features\n\n- **Authentication**: Setup with Amazon Cognito for secure user authentication.\n- **API**: Ready-to-use GraphQL endpoint with AWS AppSync.\n- **Database**: Real-time database powered by MongoDB Atlas.\n- **Tanstack Query**: Helps persist query data in storage, ensuring data availability even when the device is offline.\n\n\n## Deploying to AWS\n\n### Step 1\n\n#### Set up the MongoDB Atlas cluster\n\nFollow the [link](https://www.mongodb.com/docs/atlas/tutorial/create-atlas-account/) to the setup the [MongoDB Atlas cluster](https://www.mongodb.com/docs/atlas/tutorial/deploy-free-tier-cluster/), Database , [User](https://www.mongodb.com/docs/atlas/tutorial/create-mongodb-user-for-cluster/) and [Network access](https://www.mongodb.com/docs/atlas/security/add-ip-address-to-list/)\n\n\n#### Set up the user\n\n* [Configure User](https://www.mongodb.com/docs/atlas/security-add-mongodb-users/)\n\n### Step 2\n\n#### Clone the GitHub Repository\n\n``` git clone https://github.com/mongodb-partners/amplify-mongodb-tanstack-offline```\n\n### Step 3 (optional if you need to debug your application locally)\n\n#### Setup the AWS CLI credentials \n\n```\nexport AWS_ACCESS_KEY_ID=\nexport AWS_SECRET_ACCESS_KEY=\nexport AWS_SESSION_TOKEN=\n```\n\n### Step 4\n\n#### Deploy the Todo Application in AWS Amplify\n\n\nOpen the AWS Amplify console and Select the Github Option \n\n\n![GitHub Repo Selection](/Images/GitHub.png)\n\n\nConfigure the GitHub Repository\n\n![AWS Amplify GitHub Repo](/Images/GitHub_Configuration.png)\n\n\nSelect the GitHub Repository and click Next\n\n![AWS Amplify GitHub Repo](/Images/GitHub_Repo_Selection.png)\n\n\n\nSet all other options to default and deploy\n\n![alt text](/Images/amplify_console_overview.png)\n\n\n### Step 5\n\n#### Configure the Environment Variables\n\nConfigure the Environment variables after the successful deployment\n\n![alt text](/Images/Environment_variables.png)\n\n\n### Step 6\n\n#### open the application and test\n\nOpen the application through the URL provided and test the application.\n\n![alt text](/Images/Applications.png)\n\n\nMongoDB Atlas Output\n\n![alt text](Images/MongoDB.png)\n\n\n\n### Troubleshoot\n\nIn the developer IDE we can create a sandbox environment to test the application code.\n\nConfigure the AWS CLI environment\n\n```\nexport AWS_ACCESS_KEY_ID=\nexport AWS_SECRET_ACCESS_KEY=\nexport AWS_SESSION_TOKEN=\n```\n\nSet the enviornment variables for the following\n\n```\nexport DB_NAME=\nexport COLLECTION_NAME=\nexport ATLAS_CONNECTION_STRING=\n\n```\n\nBuild the Sandbox environment\n\n`npx ampx sandbox`\n\nSample Output\n\n ``` \n npx ampx sandbox                      \n[Sandbox] Pattern !.vscode/extensions.json found in .gitignore. \".vscode/extensions.json\" will not be watched if other patterns in .gitignore are excluding it.\n  \n  Amplify Sandbox\n  \n  Identifier:   babusrinivasan\n  Stack:        amplify-amplifyvitereacttemplate-babusrinivasan-sandbox-db2189c06b\n  \n  To specify a different sandbox identifier, use --identifier\n{\"collection\":\"Todos\",\"database\":\"Integration\",\"dataSource\":\"Cluster0\"}\n\n\n✨  Synthesis time: 2.17s\n\n⚠️ The --hotswap and --hotswap-fallback flags deliberately introduce CloudFormation drift to speed up deployments\n⚠️ They should only be used for development - never use them for your production Stacks!\n\n......\n.....\n```\n\nOn Successful build, open another shell and set the AWS Environment varibales\n\n```\nexport AWS_ACCESS_KEY_ID=\nexport AWS_SECRET_ACCESS_KEY=\nexport AWS_SESSION_TOKEN=\n```\n\nRun the Application \n\n`npm run dev`\n\nSample Output:\n\n```\n  VITE v5.2.11  ready in 174 ms\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: use --host to expose\n  ➜  press h + enter to show help\n\n  ```\n\nOpen the webpage on the localhost and test the application.\n\n\n\n## Useful Link\n\nFor detailed instructions on deploying your application, refer to the [deployment section](https://docs.amplify.aws/react/start/quickstart/#deploy-a-fullstack-app-to-aws) of our documentation.\n\n\n## Conclusion\n\nIn this repository, we've demonstrated how to integrate TanStack Query's offline caching capabilities with AWS Amplify, AWS AppSync, and MongoDB Atlas to build a robust, offline-first application. By leveraging the power of these technologies, developers, startups, and business consultants can quickly and efficiently build scalable and performant applications without worrying about network connectivity. With pre-configured authentication, API integration, and real-time database capabilities, this starter template simplifies the development process and reduces time to market. Whether you're a seasoned developer or just starting out, this repository is a valuable resource for jumpstarting your projects and leveraging the full potential of AWS services. Start building your next application today!",
+      "truncated": false
+    },
+    "treeEntryCount": 41
+  },
+  "githubResolved": true,
+  "githubUrl": "https://github.com/redking4/amplify-mongodb-tanstack-offline",
+  "hackathonYears": [],
+  "instructions": true,
+  "instructionsFileName": "GitHub README",
+  "isOldVersion": false,
+  "localStored": true,
+  "purpose": "Offline caching app with AWS Amplify, Tanstack, AppSync and MongoDB Atlas. This application demonstrates how to implement Optimistic UI with AWS Amplify, AWS AppSync, and MongoDB Atlas, allowing MongoDB CRUD operations to be rendered immediately on the UI before the request roundtrip has completed. The implementation leverages TanStack Query and is based on this AWS Amplify Doc. This application is effectively a re-implementation of a Amplify MongoDB Atlas Todo but now with offline capabilities.. By leveraging TanStack Query's caching mechanisms, the app ensures data availability even without an active network connection. AWS Amplify streamlines the development process, while AWS AppSync provides a robust GraphQL API layer, and MongoDB Atlas offers a scalable database solution. This integration showcases how TanStack Query's offline caching can be effectively utilized within a full-stack application architecture. . Note: In our solution, we implemented simple optimistic first-past-the-post conflict resolution. This may or may not suite your production needs. If you have an idea on how to improve the code, we free to submit your PRs! . Target Architecture . . Prerequisites. MongoDB Atlas. AWS Account. Features Authentication: Setup with Amazon Cognito for secure user authentication. API: Ready-to-use GraphQL endpoint with AWS AppSync. Database: Real-time database powered by MongoDB Atlas. Tanstack Query: Helps persist query data in storage, ensuring data availability even when the device is offline.. Deploying to AWS. Step 1. Set up the MongoDB Atlas cluster. Follow the link to the setup the MongoDB Atlas cluster, Database , User and Network access. Set up the user Configure User. Step 2. Clone the GitHub Repository. . Step 3 (optional if you need to debug your applicati",
+  "rating": 0,
+  "reviews": 0,
+  "roles": "SA",
+  "tags": [
+    "#AWS #offline #AWSAmplify #AWSAppSync"
+  ],
+  "title": "amplify-mongodb-tanstack-offline",
+  "toolFileName": "",
+  "updatedAt": "2026-12-30T18:16:18.006Z",
+  "version": "1"
+},
+{
+  "_id": {
+    "$oid": "6b354b688ba80e75448a6e69"
+  },
+  "id": "local-tool-1798654824207-9m39c9",
+  "categories": [
+    "Technical Guidance"
+  ],
+  "category": "Technical Guidance",
+  "creators": "Tom Cordova-Caddes",
+  "date": "2026-12-30",
+  "description": "A complete full-stack web application for managing colored widgets with user authentication, built with React, Express, and MongoDB Atlas.",
+  "downloads": 0,
+  "githubMetadata": null,
+  "githubResolved": false,
+  "githubUrl": "",
+  "hackathonYears": [],
+  "instructions": true,
+  "instructionsFileName": "README.md",
+  "isOldVersion": false,
+  "localStored": true,
+  "purpose": "Features\n🔐 User Authentication: Secure signup and login with JWT tokens\n🎨 Widget Management: Create widgets with custom names and colors\n📊 Visual Display: View all your widgets as colored boxes\n🗑️ Delete Widgets: Select and delete widgets from your collection\n💾 MongoDB Atlas: All data stored securely in MongoDB Atlas cloud database\nTech Stack\nBackend\nNode.js with Express.js\nMongoDB Atlas for database\nMongoose for MongoDB object modeling\nJWT for authentication\nbcryptjs for password hashing\nFrontend\nReact 18\nCSS3 with modern styling\nFetch API for HTTP requests",
+  "rating": 0,
+  "reviews": 0,
+  "roles": "SA",
+  "tags": [],
+  "title": "Widget App",
+  "toolFileName": "widget-app-main.zip",
+  "updatedAt": "2026-12-30T18:20:24.212Z",
+  "version": "1"
+}]
