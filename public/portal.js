@@ -1352,39 +1352,66 @@ function profileInitials(name){
   return parts.slice(0,2).map(part=>part[0].toUpperCase()).join('');
 }
 function applyProfile(user){
-  currentProfile.user=user;
-  document.getElementById('profile-name').textContent=user?user.name:'Sign in';
-  document.getElementById('profile-initials').textContent=profileInitials(user&&user.name);
-  document.getElementById('logout-button').hidden=!user;
-  document.getElementById('login-screen').hidden=Boolean(user);
+  const verified=Boolean(user&&user.status==='verified');
+  currentProfile.user=verified?user:null;
+  document.getElementById('profile-name').textContent=verified?user.name:'Sign in';
+  document.getElementById('profile-initials').textContent=profileInitials(verified&&user.name);
+  document.getElementById('logout-button').hidden=!verified;
+  document.getElementById('login-screen').hidden=verified;
 }
-function setLoginMode(registering){
-  document.getElementById('login-heading').textContent=registering?'Create A Profile':'Sign In';
-  document.getElementById('login-copy').textContent=registering?'Create a name, email, and password for this portal.':'Use your profile to open the portal.';
+function setLoginMode(mode){
+  const registering=mode==='register',verifying=mode==='verify';
+  document.getElementById('login-heading').textContent=verifying?'Verify Your Profile':registering?'Create A Profile':'Sign In';
+  document.getElementById('login-copy').textContent=verifying?'Enter the verification code stored for this profile.':registering?'Create a name, email, and password for this portal.':'Use your profile to open the portal.';
   document.getElementById('login-name').hidden=!registering;
   document.querySelector('label[for="login-name"]').hidden=!registering;
   document.getElementById('login-name').required=registering;
-  document.getElementById('login-submit').textContent=registering?'Create Profile':'Sign In';
+  document.getElementById('login-email').hidden=verifying;
+  document.querySelector('label[for="login-email"]').hidden=verifying;
+  document.getElementById('login-email').required=!verifying;
+  document.getElementById('login-password').hidden=verifying;
+  document.querySelector('label[for="login-password"]').hidden=verifying;
+  document.getElementById('login-password').required=!verifying;
+  document.getElementById('login-code').hidden=!verifying;
+  document.querySelector('label[for="login-code"]').hidden=!verifying;
+  document.getElementById('login-code').required=verifying;
+  document.getElementById('login-submit').textContent=verifying?'Verify':registering?'Create Profile':'Sign In';
+  document.getElementById('login-switch').hidden=verifying;
   document.getElementById('login-switch').textContent=registering?'Use An Existing Profile':'Create A Profile';
   document.getElementById('login-password').autocomplete=registering?'new-password':'current-password';
-  document.getElementById('login-form').dataset.mode=registering?'register':'login';
+  document.getElementById('login-form').dataset.mode=verifying?'verify':registering?'register':'login';
   document.getElementById('login-message').textContent='';
 }
+async function openVerifiedPortal(user){
+  applyProfile(user);
+  document.getElementById('login-password').value='';
+  document.getElementById('login-code').value='';
+  await connectPortalStore();
+  restoreLocalTools();
+  renderTagFilters();renderReviewQueue();renderTable();renderLeaders();renderAdminTopTools();renderHackathonCarousel();renderAdminHackathonTools();renderFeedbackQueue();
+}
 async function initProfile(){
-  setLoginMode(false);
-  document.getElementById('login-switch').addEventListener('click',()=>setLoginMode(document.getElementById('login-form').dataset.mode!=='register'));
+  setLoginMode('login');
+  document.getElementById('login-switch').addEventListener('click',()=>setLoginMode(document.getElementById('login-form').dataset.mode==='register'?'login':'register'));
   document.getElementById('login-form').addEventListener('submit',async event=>{
     event.preventDefault();
-    const registering=document.getElementById('login-form').dataset.mode==='register';
+    const mode=document.getElementById('login-form').dataset.mode;
     const message=document.getElementById('login-message');
     message.textContent='';
     try{
-      const payload=await portalApi(registering?'/api/register':'/api/login',{method:'POST',body:JSON.stringify({name:document.getElementById('login-name').value.trim(),email:document.getElementById('login-email').value.trim(),password:document.getElementById('login-password').value})});
-      applyProfile(payload.user);
+      if(mode==='verify'){
+        const payload=await portalApi('/api/verify',{method:'POST',body:JSON.stringify({code:document.getElementById('login-code').value.trim()})});
+        await openVerifiedPortal(payload.user);
+        return;
+      }
+      const payload=await portalApi(mode==='register'?'/api/register':'/api/login',{method:'POST',body:JSON.stringify({name:document.getElementById('login-name').value.trim(),email:document.getElementById('login-email').value.trim(),password:document.getElementById('login-password').value})});
       document.getElementById('login-password').value='';
-      await connectPortalStore();
-      restoreLocalTools();
-      renderTagFilters();renderReviewQueue();renderTable();renderLeaders();renderAdminTopTools();renderHackathonCarousel();renderAdminHackathonTools();renderFeedbackQueue();
+      if(payload.verificationRequired){
+        setLoginMode('verify');
+        message.textContent='Enter the verification code for this profile.';
+        return;
+      }
+      await openVerifiedPortal(payload.user);
     }catch(error){
       message.textContent=error.message;
     }

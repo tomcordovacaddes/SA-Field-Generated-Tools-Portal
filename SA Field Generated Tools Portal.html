@@ -1163,6 +1163,8 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
     <input id="login-email" name="email" type="email" autocomplete="username" required="">
     <label for="login-password">Password</label>
     <input id="login-password" name="password" type="password" autocomplete="current-password" required="" minlength="8">
+    <label for="login-code" hidden="">Verification Code</label>
+    <input id="login-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" hidden="">
     <div class="login-actions">
       <button class="primary" type="submit" id="login-submit">Sign In</button>
       <button class="secondary" type="button" id="login-switch">Create A Profile</button>

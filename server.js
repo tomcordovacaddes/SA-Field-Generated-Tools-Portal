@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const path = require('path');
 const express = require('express');
 const dotenv = require('dotenv');
@@ -55,15 +56,21 @@ function withoutMongoId(document) {
 
 function publicProfile(user) {
   if (!user) return null;
-  return { id: user.id, name: user.name, email: user.email, role: user.role || 'user' };
+  return { id: user.id, name: user.name, email: user.email, role: user.role || 'user', status: user.status || 'unverified' };
 }
 
 function requireUser(request, response, next) {
-  if (request.isAuthenticated && request.isAuthenticated()) {
+  if (request.isAuthenticated && request.isAuthenticated() && request.user && request.user.status === 'verified') {
     next();
     return;
   }
   response.status(401).json({ error: 'Sign in to continue.' });
+}
+
+function codesMatch(entered, stored) {
+  const left = Buffer.from(String(entered || ''));
+  const right = Buffer.from(String(stored || ''));
+  return left.length === right.length && left.length > 0 && crypto.timingSafeEqual(left, right);
 }
 
 passport.use(new LocalStrategy({ usernameField: 'email', passwordField: 'password' }, async (email, password, done) => {
@@ -83,7 +90,7 @@ passport.serializeUser((user, done) => done(null, user.id));
 passport.deserializeUser(async (id, done) => {
   try {
     if (!db) return done(null, false);
-    const user = await db.collection('users').findOne({ id }, { projection: { passwordHash: 0 } });
+    const user = await db.collection('users').findOne({ id }, { projection: { passwordHash: 0, verificationCode: 0 } });
     done(null, user || false);
   } catch (error) {
     done(error);
@@ -104,7 +111,8 @@ app.get('/api/health', (request, response) => {
 });
 
 app.get('/api/me', (request, response) => {
-  response.json({ user: request.isAuthenticated() ? publicProfile(request.user) : null });
+  const user = request.isAuthenticated() && request.user && request.user.status === 'verified' ? request.user : null;
+  response.json({ user: user ? publicProfile(user) : null });
 });
 
 app.post('/api/register', requireDb, async (request, response, next) => {
@@ -135,13 +143,13 @@ app.post('/api/register', requireDb, async (request, response, next) => {
       email,
       passwordHash: await bcrypt.hash(password, 10),
       role: 'user',
+      status: 'unverified',
+      verificationCode: crypto.randomInt(0, 1000000).toString().padStart(6, '0'),
       createdAt: new Date().toISOString(),
     };
     await db.collection('users').insertOne(user);
-    request.login(user, error => {
-      if (error) return next(error);
-      response.status(201).json({ user: publicProfile(user) });
-    });
+    request.session.pendingVerificationId = user.id;
+    response.status(201).json({ verificationRequired: true });
   } catch (error) {
     next(error);
   }
@@ -154,11 +162,63 @@ app.post('/api/login', (request, response, next) => {
       response.status(401).json({ error: info && info.message || 'Email or password is incorrect.' });
       return;
     }
-    request.login(user, loginError => {
-      if (loginError) return next(loginError);
-      response.json({ user: publicProfile(user) });
-    });
+    if (user.status === 'verified') {
+      delete request.session.pendingVerificationId;
+      request.login(user, loginError => {
+        if (loginError) return next(loginError);
+        response.json({ user: publicProfile(user) });
+      });
+      return;
+    }
+    const sendChallenge = () => {
+      request.session.pendingVerificationId = user.id;
+      response.json({ verificationRequired: true });
+    };
+    if (request.isAuthenticated && request.isAuthenticated()) {
+      request.logout(logoutError => {
+        if (logoutError) return next(logoutError);
+        sendChallenge();
+      });
+      return;
+    }
+    sendChallenge();
   })(request, response, next);
+});
+
+app.post('/api/verify', requireDb, async (request, response, next) => {
+  try {
+    const id = request.session && request.session.pendingVerificationId;
+    const code = String(request.body && request.body.code || '').trim();
+    if (!id) {
+      response.status(401).json({ error: 'Sign in before entering a verification code.' });
+      return;
+    }
+    if (!/^\d{6}$/.test(code)) {
+      response.status(400).json({ error: 'Enter the 6-digit verification code.' });
+      return;
+    }
+    const user = await db.collection('users').findOne({ id });
+    if (!user || user.status === 'verified') {
+      response.status(401).json({ error: 'Sign in before entering a verification code.' });
+      return;
+    }
+    if (!codesMatch(code, user.verificationCode)) {
+      response.status(401).json({ error: 'Verification code does not match.' });
+      return;
+    }
+    const verifiedAt = new Date().toISOString();
+    await db.collection('users').updateOne({ id }, { $set: { status: 'verified', verifiedAt }, $unset: { verificationCode: '' } });
+    delete request.session.pendingVerificationId;
+    const verifiedUser = { ...user, status: 'verified', verifiedAt };
+    delete verifiedUser.verificationCode;
+    delete verifiedUser.passwordHash;
+    request.login(verifiedUser, error => {
+      if (error) return next(error);
+      response.json({ user: publicProfile(verifiedUser) });
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 app.post('/api/logout', (request, response, next) => {
