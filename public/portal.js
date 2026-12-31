@@ -443,7 +443,9 @@ function toolCard(tool,showHackathon=false){
   const meta=showHackathon?`<p class="hackathon-card-meta">${esc(formatHackathons(tool))} · ${esc(formatToolTags(tool))}</p>`:'';
   const cardId=showHackathon?`hackathon-card-${tool.id}`:`card-${tool.id}`;
   const score=Number.isFinite(Number(tool.score))?`<span class="search-score">${(Number(tool.score)*100).toFixed(1)}% Match</span>`:'';
-  return `<article class="tool-card" data-glean-id="${esc(cardId)}"><div class="tool-top"><span class="tool-symbol">✦</span><span class="badge">${esc(formatToolTags(tool))}</span></div><h3>${esc(tool.title)}</h3>${meta}<p>${esc(tool.description)}</p><div class="tool-metrics"><span class="stars">★★★★★ ${Number(tool.rating||0).toFixed(2)}</span><span>${tool.reviews||0} Ratings</span><span>↓ ${tool.downloads||0}</span>${score}</div><div class="card-bottom"><span class="card-owner">By ${esc(tool.creators || tool.owner)}</span><button class="download-link" type="button" data-download="${esc(tool.id)}">Download ↗</button></div></article>`;
+  const parsed=parseGitHubUrl(tool.githubUrl||'');
+  const access=parsed.valid?`<a class="download-link" href="${esc(parsed.url)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>`:`<button class="download-link" type="button" data-download="${esc(tool.id)}">Download ↗</button>`;
+  return `<article class="tool-card" data-glean-id="${esc(cardId)}"><div class="tool-top"><span class="tool-symbol">✦</span><span class="badge">${esc(formatToolTags(tool))}</span></div><h3>${esc(tool.title)}</h3>${meta}<p>${esc(tool.description)}</p><div class="tool-metrics"><span class="stars">★★★★★ ${Number(tool.rating||0).toFixed(2)}</span><span>${tool.reviews||0} Ratings</span><span>↓ ${tool.downloads||0}</span>${score}</div><div class="card-bottom"><span class="card-owner">By ${esc(tool.creators || tool.owner)}</span><span class="card-actions"><button class="download-link" type="button" data-tool-details="${esc(tool.id)}" aria-haspopup="dialog" aria-controls="tool-details-modal">Details</button>${access}</span></div></article>`;
 }
 let chatSearchResults=[];
 let chatSearchStart=0;
@@ -1097,7 +1099,7 @@ function renderPublishedReviews(tool){
   document.getElementById('published-reviews-list').innerHTML=reviews.map(review=>{const source=feedbackReviewSource(review);const name=source&&source.name||review.creator||'Reviewer';const date=formatDisplayDate(review.publishedAt||review.updatedAt||(source&&source.date))||'N/A';return `<article class="feedback-item"><span class="feedback-type">${esc(String(review.rating))} Of 5 Stars</span><p>${esc(review.comment||'')}</p><span class="feedback-meta">${esc(name)} · ${esc(date)}</span></article>`;}).join('')||'<p class="feedback-meta">No Published Reviews.</p>';
 }
 function openToolDetails(toolId,trigger=null,focus=true){
-  const tool=tools.find(candidate=>candidate.id===toolId);if(!tool)return;
+  const tool=tools.find(candidate=>candidate.id===toolId)||chatSearchResults.find(candidate=>candidate.id===toolId);if(!tool)return;
   activeToolDetailsId=tool.id;activeToolDetailsTrigger=trigger;
   const category=Array.isArray(tool.categories)?tool.categories.join(', '):(tool.category||'N/A');
   const rating=Number.isFinite(Number(tool.rating))?Number(tool.rating).toFixed(2):'N/A';
@@ -1114,7 +1116,7 @@ function closeToolDetails(restoreFocus=true){
   if(uploadModal.hidden&&reviewModal.hidden&&deleteModal.hidden&&uploadValidationModal.hidden&&uploadSuccessModal.hidden)document.body.style.overflow='';
   if(restoreFocus&&activeToolDetailsTrigger?.isConnected)activeToolDetailsTrigger.focus();
 }
-document.getElementById('inventory-body').addEventListener('click',event=>{const trigger=event.target.closest('[data-tool-details]');if(trigger)openToolDetails(trigger.dataset.toolDetails,trigger);});
+document.addEventListener('click',event=>{const trigger=event.target.closest('[data-tool-details]');if(trigger)openToolDetails(trigger.dataset.toolDetails,trigger);});
 document.getElementById('close-tool-details').addEventListener('click',()=>closeToolDetails());
 toolDetailsModal.addEventListener('click',event=>{if(event.target===toolDetailsModal)closeToolDetails();});
 let lastUploadSubmission=null;

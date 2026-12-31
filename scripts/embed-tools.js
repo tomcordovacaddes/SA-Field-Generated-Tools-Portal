@@ -1,8 +1,10 @@
 const path = require('path');
 const dotenv = require('dotenv');
 const { MongoClient } = require('mongodb');
+
+dotenv.config({ path: process.env.PORTAL_ENV_FILE || path.join(__dirname, '..', '.env') });
 const {
-  VOYAGE_MODEL,
+  voyageModel,
   VECTOR_INDEX_NAME,
   toolFullDescription,
   toolEmbeddingText,
@@ -10,8 +12,6 @@ const {
   embedTexts,
   vectorSearchIndexDefinition,
 } = require('../lib/embeddings');
-
-dotenv.config({ path: process.env.PORTAL_ENV_FILE || path.join(__dirname, '..', '.env') });
 
 const MONGODB_URI = String(process.env.MONGODB_URI || '').trim();
 const MONGODB_DB = String(process.env.MONGODB_DB || '').trim() || 'sa_field_tools';
@@ -41,7 +41,7 @@ async function main() {
       { projection: { embedding: 0 } },
     ).toArray();
     const pending = tools.filter(tool => toolEmbeddingText(tool) && tool.embeddingTextHash !== toolEmbeddingHash(tool));
-    console.log(`${pending.length} of ${tools.length} current tools need embeddings with ${VOYAGE_MODEL}.`);
+    console.log(`${pending.length} of ${tools.length} current tools need embeddings with ${voyageModel()}.`);
     for (let index = 0; index < pending.length; index += 32) {
       const batch = pending.slice(index, index + 32);
       const vectors = await embedTexts(batch.map(toolEmbeddingText), 'document');
@@ -50,7 +50,7 @@ async function main() {
         { $set: {
           fullDescription: toolFullDescription(tool),
           embedding: vectors[offset],
-          embeddingModel: VOYAGE_MODEL,
+          embeddingModel: voyageModel(),
           embeddingTextHash: toolEmbeddingHash(tool),
         } },
       )));

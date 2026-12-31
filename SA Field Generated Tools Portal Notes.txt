@@ -288,4 +288,31 @@ Create a plan to add a Chat Search at the top of the User Page. User will descri
 
 Let's create a new field called fullDescription that smashes together title, description, creators and purpose into one single field to be vectorized for our relevance search.
 
-VOYAGE_API_KEY=al-A2NxUbG1S65QcV-v2iY6BXxi5kfRLtKhV0JkX7cpzMO
+OLD VOYAGE_API_KEY=al-A2NxUbG1S65QcV-v2iY6BXxi5kfRLtKhV0JkX7cpzMO
+
+VOYAGE_API_KEY=al-W-Ypp_OuK9yAklIQ-VnmVlxVsuIB3kiC6sAYjXtHVud
+Endpoint: ai.mongodb.com
+---
+
+This API key cannot access this endpoint. Please verify you are using the correct key. Voyage AI API keys work with Voyage AI endpoints, and MongoDB Atlas API keys work with MongoDB endpoints.
+
+-- FIXED AND: 
+
+Restart the server, then run npm run embed-tools before searching. If .env still sets VOYAGE_MODEL to voyage-3-lite, remove that line or change it to voyage-4-lite.
+
+A:
+I need a demo to show off how RAG works with embeddings displayed and simple results that an Executive can understand
+
+B:
+I need a demo to show how high availability works
+
+C:
+I need a demo to show off Atlas Agent Engine
+
+
+----
+
+Add to the carousel items a way to show the Tool Details page.
+
+
+The carousel should have a Github link rather than a Download link for items that have Github in the Tools data
