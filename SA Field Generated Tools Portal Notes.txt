@@ -347,3 +347,4 @@ I need a demo to show off Atlas Agent Engine
 Add to the carousel items a way to show the Tool Details page.
 
 
+The carousel should have a Github link rather than a Download link for items that have Github in the Tools data
