@@ -60,6 +60,19 @@ function publicProfile(user) {
   return { id: user.id, name: user.name, email: user.email, role: user.role || 'user', status: user.status || 'unverified', permissions };
 }
 
+function hasAdminPermission(user) {
+  const permissions = user && Array.isArray(user.permissions) ? user.permissions : [];
+  return permissions.some(permission => String(permission).toLowerCase() === 'admin');
+}
+
+function requireAdmin(request, response, next) {
+  if (request.isAuthenticated && request.isAuthenticated() && hasAdminPermission(request.user)) {
+    next();
+    return;
+  }
+  response.status(403).json({ error: 'Admin permission is required.' });
+}
+
 function requireUser(request, response, next) {
   if (request.isAuthenticated && request.isAuthenticated() && request.user && request.user.status === 'verified') {
     next();
@@ -276,6 +289,95 @@ app.delete('/api/tools', requireDb, requireUser, async (request, response, next)
   }
 });
 
+app.post('/api/feedback/:id/review', requireDb, requireAdmin, async (request, response, next) => {
+  try {
+    const feedbackId = cleanId(request.params.id);
+    const feedback = feedbackId ? await db.collection('feedback').findOne({ id: feedbackId }) : null;
+    if (!feedback) {
+      response.status(404).json({ error: 'Feedback was not found.' });
+      return;
+    }
+    const existing = await db.collection('reviews').findOne({ feedbackId });
+    if (existing) {
+      response.json({ ok: true, review: withoutMongoId(existing), created: false });
+      return;
+    }
+    const rating = Number(feedback.rating);
+    const review = {
+      id: `review-${feedbackId}`,
+      source: 'feedback',
+      status: 'Draft',
+      signal: 'Draft',
+      feedbackId,
+      toolId: feedback.toolId,
+      title: feedback.toolTitle || '',
+      userId: feedback.userId || '',
+      adminUserId: request.user.id,
+      comment: String(feedback.comment || '').slice(0, 1000),
+      rating: rating >= 1 && rating <= 5 ? rating : null,
+      creator: feedback.name || '',
+      uploaded: feedback.date || new Date().toISOString().slice(0, 10),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    await db.collection('reviews').insertOne(review);
+    response.status(201).json({ ok: true, review: withoutMongoId(review), created: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+async function publishedToolRating(toolId) {
+  const published = await db.collection('reviews').find({ toolId, source: 'feedback', status: 'Published' }).toArray();
+  const ratings = published.map(review => Number(review.rating)).filter(rating => rating >= 1 && rating <= 5);
+  const average = ratings.length ? Math.round((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length) * 100) / 100 : 0;
+  return { reviews: ratings.length, rating: average };
+}
+
+app.post('/api/reviews/:id/publish', requireDb, requireAdmin, async (request, response, next) => {
+  try {
+    const id = cleanId(request.params.id);
+    const review = id ? await db.collection('reviews').findOne({ id }) : null;
+    if (!review || review.source !== 'feedback') {
+      response.status(404).json({ error: 'A feedback review draft was not found.' });
+      return;
+    }
+    const comment = String(request.body && request.body.comment || review.comment || '').trim();
+    const rating = Number(request.body && request.body.rating);
+    if (!comment || !(rating >= 1 && rating <= 5)) {
+      response.status(400).json({ error: 'A comment and a rating from 1 to 5 are required.' });
+      return;
+    }
+    const toolId = cleanId(review.toolId);
+    const tool = toolId ? await db.collection('tools').findOne({ id: toolId }) : null;
+    if (!tool) {
+      response.status(404).json({ error: 'The reviewed tool was not found.' });
+      return;
+    }
+    const publishedReview = {
+      ...withoutMongoId(review),
+      comment: comment.slice(0, 1000),
+      rating,
+      status: 'Published',
+      signal: 'Published',
+      adminUserId: request.user.id,
+      publishedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    await db.collection('reviews').updateOne({ id }, { $set: publishedReview });
+    if (review.feedbackId) {
+      await db.collection('feedback').updateOne({ id: review.feedbackId }, { $set: { status: 'Published', updatedAt: new Date().toISOString() } });
+    }
+    const summary = await publishedToolRating(toolId);
+    await db.collection('tools').updateOne({ id: toolId }, { $set: { rating: summary.rating, reviews: summary.reviews, updatedAt: new Date().toISOString() } });
+    const updatedTool = await db.collection('tools').findOne({ id: toolId }, { projection: { _id: 0 } });
+    const updatedFeedback = review.feedbackId ? await db.collection('feedback').findOne({ id: review.feedbackId }, { projection: { _id: 0 } }) : null;
+    response.json({ ok: true, review: publishedReview, tool: updatedTool, feedback: updatedFeedback });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.put('/api/reviews/:id', requireDb, requireUser, async (request, response, next) => {
   try {
     const id = cleanId(request.params.id);
@@ -284,7 +386,7 @@ app.put('/api/reviews/:id', requireDb, requireUser, async (request, response, ne
       response.status(400).json({ error: 'A review id is required.' });
       return;
     }
-    const record = { ...review, id, updatedAt: new Date().toISOString() };
+    const record = { ...review, id, userId: String(review.userId || request.user.id), updatedAt: new Date().toISOString() };
     delete record._id;
     await db.collection('reviews').updateOne({ id }, { $set: record }, { upsert: true });
     response.json({ ok: true, review: record });
@@ -305,6 +407,7 @@ app.post('/api/feedback', requireDb, requireUser, async (request, response, next
       ...item,
       id,
       toolId: cleanId(item.toolId),
+      userId: request.user.id,
       comment: String(item.comment).slice(0, 1000),
       updatedAt: new Date().toISOString(),
     };
@@ -339,6 +442,7 @@ async function connectMongo() {
   await Promise.all([
     db.collection('tools').createIndex({ id: 1 }, { unique: true }),
     db.collection('reviews').createIndex({ id: 1 }, { unique: true }),
+    db.collection('reviews').createIndex({ feedbackId: 1 }, { unique: true, sparse: true }),
     db.collection('feedback').createIndex({ id: 1 }, { unique: true }),
     db.collection('feedback').createIndex({ toolId: 1 }),
     db.collection('users').createIndex({ id: 1 }, { unique: true }),

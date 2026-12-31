@@ -955,6 +955,10 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
 .check-pass { color: var(--green); }
 .check-miss { color: var(--red); }
 .review-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.feedback-review-editor { display: grid; gap: 12px; margin: 16px 0; }
+.feedback-review-editor[hidden], .review-checklist[hidden], #needs-info-button[hidden] { display: none !important; }
+.feedback-review-editor label { color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.feedback-review-editor textarea, .feedback-review-editor select { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--ink); color: var(--white); padding: 10px 12px; }
 .review-action-group { display: flex; flex-wrap: wrap; gap: 9px; }
 .review-submit-status, .review-email-status { min-height: 18px; color: var(--green-dim); font-size: 12px; }
 .review-submit-status { margin: 0; }
@@ -1128,6 +1132,8 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
 .feedback-filters select { flex: 1 1 120px; min-width: 0; }
 .field select { width: 100%; font-size: 13px; }
 .feedback-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.published-reviews { margin-top: 8px; }
+.published-reviews .feedback-item { margin-bottom: 8px; }
 .feedback-section h3 { color: var(--green); font-size: 15px; font-weight: 800; text-transform: uppercase; }
 .feedback-list { display: grid; gap: 8px; max-height: 300px; overflow-y: auto; margin-bottom: 14px; }
 .feedback-item { display: grid; gap: 4px; min-width: 0; padding: 10px; background: var(--ink); border: 1px solid var(--line); border-radius: 7px; overflow-wrap: anywhere; font-size: 12px; }
@@ -1287,6 +1293,7 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
     <section class="modal-dialog tool-details-dialog" role="dialog" aria-modal="true" aria-labelledby="tool-details-title" tabindex="-1" data-glean-id="tool-details-modal">
       <div class="modal-head"><div><p class="eyebrow" data-glean-edit-id="t-aa884f2a">Tool Details</p><h2 id="tool-details-title" data-skip-annotation="">Tool Information</h2></div><button class="modal-close" type="button" id="close-tool-details" aria-label="Close Tool Details">×</button></div>
       <div class="upload-grid tool-details-grid" id="tool-details-grid" data-skip-annotation=""></div>
+      <section class="published-reviews" aria-labelledby="published-reviews-heading"><h3 id="published-reviews-heading">Published Reviews</h3><div id="published-reviews-list"></div></section>
       <section class="feedback-section" aria-labelledby="feedback-heading"><h3 id="feedback-heading" data-skip-annotation="">Feedback</h3><div class="feedback-body"><div class="feedback-list" id="feedback-list" data-skip-annotation=""></div><div class="upload-grid feedback-form"><div class="field"><label for="feedback-type">Feedback Type</label><select id="feedback-type" data-skip-annotation=""></select></div><div class="field"><label for="feedback-rating">Rating (Optional)</label><select id="feedback-rating"><option value="">No Rating</option><option value="5">5 Stars</option><option value="4">4 Stars</option><option value="3">3 Stars</option><option value="2">2 Stars</option><option value="1">1 Star</option></select></div><div class="field full"><label for="feedback-comment">Comment</label><textarea id="feedback-comment" maxlength="1000" placeholder="What Do You Like, Dislike, Or Want Added?"></textarea></div><div class="field full"><label for="feedback-name">Your Name</label><input id="feedback-name" type="text" maxlength="80"></div></div><p class="feedback-meta" data-glean-edit-id="t-3fa73397">Saved In This Browser Only. Anyone Using This Browser Can Read It.</p><div class="review-send-row"><button type="button" class="primary" id="feedback-submit">SAVE FEEDBACK</button><span class="status" id="feedback-message" aria-live="polite"></span></div></div></section><div class="tool-details-actions"><button class="primary" type="button" id="tool-details-download" data-download="">DOWNLOAD</button><a class="outline" id="tool-details-github" href="#" target="_blank" rel="noopener noreferrer" hidden="">OPEN GITHUB REPOSITORY ↗</a></div>
     </section>
   </div>
@@ -1319,9 +1326,15 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
   <div class="modal-overlay" id="review-modal" hidden="">
     <section class="modal-dialog review-dialog" role="dialog" aria-modal="true" aria-labelledby="review-modal-title" tabindex="-1" data-glean-id="review-modal-preview">
       <div class="review-close-strip"><button class="modal-close" type="button" id="close-review-modal" aria-label="Close Review Window">×</button></div><div class="modal-head review-title-head"><div><p class="eyebrow" data-glean-edit-id="t-9d3d4486">Admin Review · Sample Submission</p><h2 id="review-modal-title" data-skip-annotation="">Review Tool</h2></div></div>
-      <p class="upload-help" data-glean-edit-id="t-1f7896e8">Review the submitted details and attachments against the portal requirements before publishing.</p>
+      <p class="upload-help" id="review-help" data-glean-edit-id="t-1f7896e8">Review the submitted details and attachments against the portal requirements before publishing.</p>
       <div id="review-summary" class="review-summary-grid" data-glean-id="review-summary"></div>
-      <section class="review-checklist" aria-labelledby="review-checklist-title" data-glean-id="review-checklist"><h3 id="review-checklist-title" data-glean-edit-id="t-7ef3619f">Requirement Validation</h3><table class="review-check-table" id="review-checklist-table"><thead><tr><th data-glean-edit-id="t-9225f664">Requirement</th><th data-glean-edit-id="t-7232a073">Submitted Information</th><th data-glean-edit-id="t-a77574f2">Check</th></tr></thead><tbody id="review-checklist-body"></tbody></table></section>
+      <form class="feedback-review-editor" id="feedback-review-editor" hidden="">
+        <label for="feedback-review-comment">Review Comment</label>
+        <textarea id="feedback-review-comment" maxlength="1000" required=""></textarea>
+        <label for="feedback-review-rating">Rating</label>
+        <select id="feedback-review-rating" required=""><option value="">Choose A Rating</option><option value="5">5 Stars</option><option value="4">4 Stars</option><option value="3">3 Stars</option><option value="2">2 Stars</option><option value="1">1 Star</option></select>
+      </form>
+      <section class="review-checklist" id="review-checklist" aria-labelledby="review-checklist-title" data-glean-id="review-checklist"><h3 id="review-checklist-title" data-glean-edit-id="t-7ef3619f">Requirement Validation</h3><table class="review-check-table" id="review-checklist-table"><thead><tr><th data-glean-edit-id="t-9225f664">Requirement</th><th data-glean-edit-id="t-7232a073">Submitted Information</th><th data-glean-edit-id="t-a77574f2">Check</th></tr></thead><tbody id="review-checklist-body"></tbody></table></section>
       <section class="needs-info-panel" id="needs-info-panel" hidden="" data-glean-id="review-email-panel"><h3 data-glean-edit-id="t-35105997">Request More Information</h3><p class="review-recipient" id="review-recipient"></p><p class="review-note" data-glean-edit-id="t-90148c14">Demo only: the SEND action does not connect to Gmail or deliver a message.</p><label class="review-label" for="review-message">Message To Uploader</label><textarea id="review-message" data-skip-annotation="" placeholder="Describe what information or update is needed…"></textarea><div class="review-send-row"><button class="primary" id="send-review-message" type="button">SEND</button><span class="review-email-status" id="review-email-status" aria-live="polite"></span></div></section>
       <div class="review-actions"><p class="review-submit-status" id="review-submit-status" aria-live="polite"></p><div class="review-action-group"><button class="outline" id="needs-info-button" type="button">NEEDS INFO</button><button class="primary" id="submit-review" type="button">SUBMIT</button></div></div>
     </section>
