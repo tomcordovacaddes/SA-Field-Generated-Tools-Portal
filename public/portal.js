@@ -1469,7 +1469,16 @@ function returnToSignIn(){
 }
 async function initProfile(){
   setLoginMode('login');
-  document.getElementById('login-switch').addEventListener('click',()=>setLoginMode(document.getElementById('login-form').dataset.mode==='register'?'login':'register'));
+  document.getElementById('login-switch').addEventListener('click',()=>{
+    const registering=document.getElementById('login-form').dataset.mode!=='register';
+    if(registering){
+      document.getElementById('login-name').value='';
+      document.getElementById('login-email').value='';
+      document.getElementById('login-password').value='';
+      document.getElementById('login-code').value='';
+    }
+    setLoginMode(registering?'register':'login');
+  });
   document.getElementById('login-back').addEventListener('click',async()=>{
     await portalApi('/api/logout',{method:'POST',body:'{}'}).catch(()=>{});
     returnToSignIn();
