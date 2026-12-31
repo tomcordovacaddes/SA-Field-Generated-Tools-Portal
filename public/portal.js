@@ -1442,6 +1442,7 @@ function setLoginMode(mode){
   document.getElementById('login-code').required=verifying;
   document.getElementById('login-submit').textContent=verifying?'Verify':registering?'Create Profile':'Sign In';
   document.getElementById('login-switch').hidden=verifying;
+  document.getElementById('login-back').hidden=!verifying;
   document.getElementById('login-switch').textContent=registering?'Use An Existing Profile':'Create A Profile';
   document.getElementById('login-password').autocomplete=registering?'new-password':'current-password';
   document.getElementById('login-form').dataset.mode=verifying?'verify':registering?'register':'login';
@@ -1455,9 +1456,18 @@ async function openVerifiedPortal(user){
   restoreLocalTools();
   renderTagFilters();renderReviewQueue();renderTable();renderLeaders();renderAdminTopTools();renderHackathonCarousel();renderAdminHackathonTools();renderFeedbackQueue();
 }
+function returnToSignIn(){
+  document.getElementById('login-password').value='';
+  document.getElementById('login-code').value='';
+  setLoginMode('login');
+}
 async function initProfile(){
   setLoginMode('login');
   document.getElementById('login-switch').addEventListener('click',()=>setLoginMode(document.getElementById('login-form').dataset.mode==='register'?'login':'register'));
+  document.getElementById('login-back').addEventListener('click',async()=>{
+    await portalApi('/api/logout',{method:'POST',body:'{}'}).catch(()=>{});
+    returnToSignIn();
+  });
   document.getElementById('login-form').addEventListener('submit',async event=>{
     event.preventDefault();
     const mode=document.getElementById('login-form').dataset.mode;
@@ -1484,6 +1494,7 @@ async function initProfile(){
   document.getElementById('logout-button').addEventListener('click',async()=>{
     await portalApi('/api/logout',{method:'POST',body:'{}'}).catch(()=>{});
     applyProfile(null);
+    returnToSignIn();
   });
   try{
     const session=await portalApi('/api/me');
