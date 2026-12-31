@@ -52,7 +52,8 @@ MONGODB_DB=sa_field_tools
 PORT=3000
 SESSION_SECRET=replace-with-a-long-random-string
 VOYAGE_API_KEY=
-VOYAGE_MODEL=voyage-3-lite
+VOYAGE_EMBEDDINGS_URL=https://ai.mongodb.com/v1/embeddings
+VOYAGE_MODEL=voyage-4-lite
 VOYAGE_DIMENSIONS=512
 ```
 
@@ -82,7 +83,7 @@ That command upserts the documents in `sample-data/` into the `tools`, `reviews`
 
 Chat Search sits at the top of the User page. A signed-in user describes a scenario. The server embeds that text with Voyage AI, runs Atlas Vector Search on the `tools` collection, and returns the closest current tools with a relevance score. Each tool stores a `fullDescription` made from its title, description, creators, and purpose. That field is the text that gets embedded. The reply is a stock sentence for now. The model call is stubbed in `composeChatResponse` in `server.js`.
 
-Chat Search needs an Atlas cluster in `MONGODB_URI`, a Voyage key, and a vector index. A local MongoDB server cannot run the vector query.
+Chat Search needs an Atlas cluster in `MONGODB_URI`, an Atlas-managed embedding key, and a vector index. A local MongoDB server cannot run the vector query. The key calls `https://ai.mongodb.com/v1/embeddings`. A key issued directly by Voyage AI needs `VOYAGE_EMBEDDINGS_URL` set to `https://api.voyageai.com/v1/embeddings`.
 
 After the catalog is loaded, embed the current tools and create the index:
 

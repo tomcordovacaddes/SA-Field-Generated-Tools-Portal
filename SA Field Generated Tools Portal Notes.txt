@@ -1,6 +1,8 @@
 
 hy4-flash
 
+cd Documents/Demos/SA\ Field\ Generated\ Tools\ Portal
+
 
 Primary Key
 grove_B0hWQ1MD92KjeE8Sp4IvEaVfkSePngP0MUH3GE3e
@@ -11,6 +13,7 @@ grove_CfLhTnk4tafaZOkXSumPmPr1tcWVRtesYuYmwwQu
 
 export GROVE_API_KEY='grove_B0hWQ1MD92KjeE8Sp4IvEaVfkSePngP0MUH3GE3e'
 
+export VOYAGE_API_KEY='al-A2NxUbG1S65QcV-v2iY6BXxi5kfRLtKhV0JkX7cpzMO'
 
 
 curl -X POST "https://ai-gateway.corp.mongodb.com/openai/v1/chat/completions" \
@@ -317,4 +320,15 @@ Create a plan to add a Chat Search at the top of the User Page. User will descri
 
 Let's create a new field called fullDescription that smashes together title, description, creators and purpose into one single field to be vectorized for our relevance search.
 
-VOYAGE_API_KEY=al-A2NxUbG1S65QcV-v2iY6BXxi5kfRLtKhV0JkX7cpzMO
+OLD VOYAGE_API_KEY=al-A2NxUbG1S65QcV-v2iY6BXxi5kfRLtKhV0JkX7cpzMO
+
+VOYAGE_API_KEY=al-W-Ypp_OuK9yAklIQ-VnmVlxVsuIB3kiC6sAYjXtHVud
+Endpoint: ai.mongodb.com
+---
+
+This API key cannot access this endpoint. Please verify you are using the correct key. Voyage AI API keys work with Voyage AI endpoints, and MongoDB Atlas API keys work with MongoDB endpoints.
+
+-- FIXED AND: 
+
+Restart the server, then run npm run embed-tools before searching. If .env still sets VOYAGE_MODEL to voyage-3-lite, remove that line or change it to voyage-4-lite.
+
