@@ -687,8 +687,24 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .nav { display: flex; align-items: center; gap: 19px; color: var(--muted); font-size: 14px; }
 .nav .selected { color: var(--white); font-weight: 700; }
 .user { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.user-name { color: var(--white); }
+.logout-button { border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); padding: 4px 10px; }
+.logout-button:hover { color: var(--white); border-color: var(--green); }
+.login-screen { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; background: rgba(0, 30, 43, .94); }
+.login-screen[hidden] { display: none; }
+.login-card { width: min(440px, 100%); padding: 28px 26px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--ink-2); }
+.login-card h2 { margin: 8px 0 6px; color: var(--white); font-family: var(--display); font-size: 32px; font-weight: 500; }
+.login-card p { margin: 0 0 18px; color: var(--muted); }
+.login-card label { display: block; margin: 12px 0 6px; color: var(--muted); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+.login-card input { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--ink); color: var(--white); padding: 10px 12px; }
+.login-actions { display: flex; gap: 10px; margin-top: 18px; }
+.login-actions button { border: 0; border-radius: 999px; padding: 10px 16px; font-weight: 700; }
+.login-actions .primary { background: var(--green); color: var(--ink); }
+.login-actions .secondary { background: transparent; color: var(--white); border: 1px solid var(--line); }
+.login-message { min-height: 1.4em; margin: 12px 0 0; color: var(--yellow); }
 .avatar { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 50%; background: var(--green); color: var(--ink); font-size: 13px; font-weight: 700; }
 .modebar { display: flex; align-items: center; gap: 10px; justify-content: flex-end; padding: 13px 0 16px; }
+.modebar[hidden] { display: none !important; }
 .mode-label, .eyebrow, .mono, .badge, .category, .stat-label, .table th, .field label, .file-name, 
 .resizable-table { table-layout: fixed; }
 .resizable-header { position: relative; padding-right: 16px !important; }
@@ -939,6 +955,10 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
 .check-pass { color: var(--green); }
 .check-miss { color: var(--red); }
 .review-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.feedback-review-editor { display: grid; gap: 12px; margin: 16px 0; }
+.feedback-review-editor[hidden], .review-checklist[hidden], #needs-info-button[hidden] { display: none !important; }
+.feedback-review-editor label { color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.feedback-review-editor textarea, .feedback-review-editor select { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--ink); color: var(--white); padding: 10px 12px; }
 .review-action-group { display: flex; flex-wrap: wrap; gap: 9px; }
 .review-submit-status, .review-email-status { min-height: 18px; color: var(--green-dim); font-size: 12px; }
 .review-submit-status { margin: 0; }
@@ -1112,6 +1132,8 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
 .feedback-filters select { flex: 1 1 120px; min-width: 0; }
 .field select { width: 100%; font-size: 13px; }
 .feedback-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.published-reviews { margin-top: 8px; }
+.published-reviews .feedback-item { margin-bottom: 8px; }
 .feedback-section h3 { color: var(--green); font-size: 15px; font-weight: 800; text-transform: uppercase; }
 .feedback-list { display: grid; gap: 8px; max-height: 300px; overflow-y: auto; margin-bottom: 14px; }
 .feedback-item { display: grid; gap: 4px; min-width: 0; padding: 10px; background: var(--ink); border: 1px solid var(--line); border-radius: 7px; overflow-wrap: anywhere; font-size: 12px; }
@@ -1137,14 +1159,34 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
 </style>
 <meta name="glean-provenance" content="{&quot;generation_id&quot;:&quot;a8424f7071b74d668a79b98eed4139b4.1&quot;,&quot;generated_at&quot;:&quot;2026-12-30T15:43:41Z&quot;,&quot;model&quot;:&quot;Glean Assistant 578.121&quot;}"></head>
 <body>
+<div class="login-screen" id="login-screen" hidden="">
+  <form class="login-card" id="login-form">
+    <p class="eyebrow">SA Field Generated Tools Portal</p>
+    <h2 id="login-heading">Sign In</h2>
+    <p id="login-copy">Use your profile to open the portal.</p>
+    <label for="login-name">Name</label>
+    <input id="login-name" name="name" type="text" autocomplete="name" maxlength="80">
+    <label for="login-email">Email</label>
+    <input id="login-email" name="email" type="email" autocomplete="username" required="">
+    <label for="login-password">Password</label>
+    <input id="login-password" name="password" type="password" autocomplete="current-password" required="" minlength="8">
+    <label for="login-code" hidden="">Verification Code</label>
+    <input id="login-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" hidden="">
+    <div class="login-actions">
+      <button class="primary" type="submit" id="login-submit">Sign In</button>
+      <button class="secondary" type="button" id="login-switch">Create A Profile</button>
+    </div>
+    <p class="login-message" id="login-message" role="status"></p>
+  </form>
+</div>
 <main class="shell" data-glean-id="field-toolkit-preview">
   <header class="topbar" data-glean-id="app-navigation">
     <div class="brand" data-glean-edit-id="t-d31ea673"><span class="leaf" aria-hidden="true"></span><span>SA Field Generated Tools Portal</span></div>
     
-    <div class="user" data-glean-edit-id="t-91c80b09"><span class="avatar">TS</span><span>Tim Sandy and Tom Cordova-Caddes</span></div>
+    <div class="user" data-glean-edit-id="t-91c80b09"><span class="avatar" id="profile-initials">?</span><span class="user-name" id="profile-name">Sign in</span><button class="logout-button" type="button" id="logout-button" hidden="">Sign Out</button></div>
   </header>
   <p class="db-banner" id="db-banner" role="status" aria-live="polite" hidden=""></p>
-  <div class="modebar" data-glean-id="view-toggle"><span class="mode-label" data-glean-edit-id="t-98799d1a">Preview View</span><div class="mode-switch" role="group" aria-label="Switch between user and admin preview"><button type="button" data-mode="user" aria-pressed="false">User</button><button type="button" data-mode="admin" aria-pressed="true">Admin</button></div></div>
+  <div class="modebar" id="view-toggle" data-glean-id="view-toggle" hidden=""><span class="mode-label" data-glean-edit-id="t-98799d1a">Preview View</span><div class="mode-switch" role="group" aria-label="Switch between user and admin preview"><button type="button" data-mode="user" aria-pressed="true">User</button><button type="button" data-mode="admin" aria-pressed="false">Admin</button></div></div>
 
   <section class="intro" data-glean-id="portal-intro">
     <div><p class="eyebrow field-tested" data-glean-edit-id="t-374fb9f6">Field-Tested · Team-Shared</p><h1 data-glean-edit-id="t-3f70187f">Find A Better Way To Work.</h1><p class="intro-copy" data-glean-edit-id="t-2a379995">Discover practical tools created by MongoDB field SAs. Browse by job to be done, see what peers recommend, and share your own field-tested workflow.</p></div>
@@ -1251,6 +1293,7 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
     <section class="modal-dialog tool-details-dialog" role="dialog" aria-modal="true" aria-labelledby="tool-details-title" tabindex="-1" data-glean-id="tool-details-modal">
       <div class="modal-head"><div><p class="eyebrow" data-glean-edit-id="t-aa884f2a">Tool Details</p><h2 id="tool-details-title" data-skip-annotation="">Tool Information</h2></div><button class="modal-close" type="button" id="close-tool-details" aria-label="Close Tool Details">×</button></div>
       <div class="upload-grid tool-details-grid" id="tool-details-grid" data-skip-annotation=""></div>
+      <section class="published-reviews" aria-labelledby="published-reviews-heading"><h3 id="published-reviews-heading">Published Reviews</h3><div id="published-reviews-list"></div></section>
       <section class="feedback-section" aria-labelledby="feedback-heading"><h3 id="feedback-heading" data-skip-annotation="">Feedback</h3><div class="feedback-body"><div class="feedback-list" id="feedback-list" data-skip-annotation=""></div><div class="upload-grid feedback-form"><div class="field"><label for="feedback-type">Feedback Type</label><select id="feedback-type" data-skip-annotation=""></select></div><div class="field"><label for="feedback-rating">Rating (Optional)</label><select id="feedback-rating"><option value="">No Rating</option><option value="5">5 Stars</option><option value="4">4 Stars</option><option value="3">3 Stars</option><option value="2">2 Stars</option><option value="1">1 Star</option></select></div><div class="field full"><label for="feedback-comment">Comment</label><textarea id="feedback-comment" maxlength="1000" placeholder="What Do You Like, Dislike, Or Want Added?"></textarea></div><div class="field full"><label for="feedback-name">Your Name</label><input id="feedback-name" type="text" maxlength="80"></div></div><p class="feedback-meta" data-glean-edit-id="t-3fa73397">Saved In This Browser Only. Anyone Using This Browser Can Read It.</p><div class="review-send-row"><button type="button" class="primary" id="feedback-submit">SAVE FEEDBACK</button><span class="status" id="feedback-message" aria-live="polite"></span></div></div></section><div class="tool-details-actions"><button class="primary" type="button" id="tool-details-download" data-download="">DOWNLOAD</button><a class="outline" id="tool-details-github" href="#" target="_blank" rel="noopener noreferrer" hidden="">OPEN GITHUB REPOSITORY ↗</a></div>
     </section>
   </div>
@@ -1283,9 +1326,15 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
   <div class="modal-overlay" id="review-modal" hidden="">
     <section class="modal-dialog review-dialog" role="dialog" aria-modal="true" aria-labelledby="review-modal-title" tabindex="-1" data-glean-id="review-modal-preview">
       <div class="review-close-strip"><button class="modal-close" type="button" id="close-review-modal" aria-label="Close Review Window">×</button></div><div class="modal-head review-title-head"><div><p class="eyebrow" data-glean-edit-id="t-9d3d4486">Admin Review · Sample Submission</p><h2 id="review-modal-title" data-skip-annotation="">Review Tool</h2></div></div>
-      <p class="upload-help" data-glean-edit-id="t-1f7896e8">Review the submitted details and attachments against the portal requirements before publishing.</p>
+      <p class="upload-help" id="review-help" data-glean-edit-id="t-1f7896e8">Review the submitted details and attachments against the portal requirements before publishing.</p>
       <div id="review-summary" class="review-summary-grid" data-glean-id="review-summary"></div>
-      <section class="review-checklist" aria-labelledby="review-checklist-title" data-glean-id="review-checklist"><h3 id="review-checklist-title" data-glean-edit-id="t-7ef3619f">Requirement Validation</h3><table class="review-check-table" id="review-checklist-table"><thead><tr><th data-glean-edit-id="t-9225f664">Requirement</th><th data-glean-edit-id="t-7232a073">Submitted Information</th><th data-glean-edit-id="t-a77574f2">Check</th></tr></thead><tbody id="review-checklist-body"></tbody></table></section>
+      <form class="feedback-review-editor" id="feedback-review-editor" hidden="">
+        <label for="feedback-review-comment">Review Comment</label>
+        <textarea id="feedback-review-comment" maxlength="1000" required=""></textarea>
+        <label for="feedback-review-rating">Rating</label>
+        <select id="feedback-review-rating" required=""><option value="">Choose A Rating</option><option value="5">5 Stars</option><option value="4">4 Stars</option><option value="3">3 Stars</option><option value="2">2 Stars</option><option value="1">1 Star</option></select>
+      </form>
+      <section class="review-checklist" id="review-checklist" aria-labelledby="review-checklist-title" data-glean-id="review-checklist"><h3 id="review-checklist-title" data-glean-edit-id="t-7ef3619f">Requirement Validation</h3><table class="review-check-table" id="review-checklist-table"><thead><tr><th data-glean-edit-id="t-9225f664">Requirement</th><th data-glean-edit-id="t-7232a073">Submitted Information</th><th data-glean-edit-id="t-a77574f2">Check</th></tr></thead><tbody id="review-checklist-body"></tbody></table></section>
       <section class="needs-info-panel" id="needs-info-panel" hidden="" data-glean-id="review-email-panel"><h3 data-glean-edit-id="t-35105997">Request More Information</h3><p class="review-recipient" id="review-recipient"></p><p class="review-note" data-glean-edit-id="t-90148c14">Demo only: the SEND action does not connect to Gmail or deliver a message.</p><label class="review-label" for="review-message">Message To Uploader</label><textarea id="review-message" data-skip-annotation="" placeholder="Describe what information or update is needed…"></textarea><div class="review-send-row"><button class="primary" id="send-review-message" type="button">SEND</button><span class="review-email-status" id="review-email-status" aria-live="polite"></span></div></section>
       <div class="review-actions"><p class="review-submit-status" id="review-submit-status" aria-live="polite"></p><div class="review-action-group"><button class="outline" id="needs-info-button" type="button">NEEDS INFO</button><button class="primary" id="submit-review" type="button">SUBMIT</button></div></div>
     </section>

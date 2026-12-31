@@ -78,9 +78,9 @@ const selectedToolIds = new Set();
 const pageSize = 25;
 
 const sampleReviewQueueItems = [
- {id:'rq-atlas-demo',title:'Atlas Launch Demo Companion',creator:'Riley Stone',uploaded:'2026-12-16',version:'1.2',shortDescription:'A guided demo path for showing Atlas capabilities through a customer workload.',detailDescription:'Helps field teams tailor an Atlas demo to a customer scenario, keep the narrative focused, and capture follow-up actions.',categories:['Demos','Technical Guidance'],roles:['Field SA','Demo Specialist'],toolFile:'atlas-launch-demo-companion-v1.2.zip',infoFile:'atlas-launch-demo-guide.pdf',signal:'Review Due',status:'Pending Review',document:{purpose:'Guide a customer-specific Atlas demonstration.',benefits:'Provides a reusable narrative, reduces setup time, and makes follow-up actions clear.',context:'Use after discovery when a relevant workload and audience are known.',directions:'Choose a scenario, configure the sample data, follow the demo sequence, and adapt the closing discussion to the customer.',requirements:'Requires an Atlas test project and the sample dataset included with the tool.'},rating:4.3},
- {id:'rq-customer-signals',title:'Customer Signal Research Pack',creator:'Elena Ruiz',uploaded:'2026-12-17',version:'',shortDescription:'A source-led worksheet for organizing account research into customer signals.',detailDescription:'Collects evidence and turns it into a concise research brief for field planning.',categories:['Customer Research','Meeting Prep'],roles:['Field SA','Enterprise SA'],toolFile:'customer-signal-research-pack.xlsx',infoFile:'customer-signal-research-guide.pdf',signal:'Missing Version',status:'Pending Review',document:{purpose:'Organize research for account planning.',benefits:'Makes source evidence and customer implications easier to review.',context:'Use before account or meeting planning.',directions:'Record each source, date, signal, and implication, then review gaps with the account team.',requirements:'Use current, attributable sources.'},rating:4.2},
- {id:'rq-competitive-brief',title:'Competitive Brief Builder',creator:'Jordan Miles',uploaded:'2026-12-18',version:'0.9',shortDescription:'A structured template for preparing a customer-specific competitive brief.',detailDescription:'Helps SAs connect customer priorities to competitive discovery and a concise response plan.',categories:['Competitive','Sales Process'],roles:['Field SA','Specialist SA'],toolFile:'competitive-brief-builder-v0.9.xlsx',infoFile:'',signal:'Missing Info Document',status:'Pending Review',document:{purpose:'',benefits:'',context:'',directions:'',requirements:''},rating:4.1}
+ {id:'rq-atlas-demo',userId:'',title:'Atlas Launch Demo Companion',creator:'Riley Stone',uploaded:'2026-12-16',version:'1.2',shortDescription:'A guided demo path for showing Atlas capabilities through a customer workload.',detailDescription:'Helps field teams tailor an Atlas demo to a customer scenario, keep the narrative focused, and capture follow-up actions.',categories:['Demos','Technical Guidance'],roles:['Field SA','Demo Specialist'],toolFile:'atlas-launch-demo-companion-v1.2.zip',infoFile:'atlas-launch-demo-guide.pdf',signal:'Review Due',status:'Pending Review',document:{purpose:'Guide a customer-specific Atlas demonstration.',benefits:'Provides a reusable narrative, reduces setup time, and makes follow-up actions clear.',context:'Use after discovery when a relevant workload and audience are known.',directions:'Choose a scenario, configure the sample data, follow the demo sequence, and adapt the closing discussion to the customer.',requirements:'Requires an Atlas test project and the sample dataset included with the tool.'},rating:4.3},
+ {id:'rq-customer-signals',userId:'',title:'Customer Signal Research Pack',creator:'Elena Ruiz',uploaded:'2026-12-17',version:'',shortDescription:'A source-led worksheet for organizing account research into customer signals.',detailDescription:'Collects evidence and turns it into a concise research brief for field planning.',categories:['Customer Research','Meeting Prep'],roles:['Field SA','Enterprise SA'],toolFile:'customer-signal-research-pack.xlsx',infoFile:'customer-signal-research-guide.pdf',signal:'Missing Version',status:'Pending Review',document:{purpose:'Organize research for account planning.',benefits:'Makes source evidence and customer implications easier to review.',context:'Use before account or meeting planning.',directions:'Record each source, date, signal, and implication, then review gaps with the account team.',requirements:'Use current, attributable sources.'},rating:4.2},
+ {id:'rq-competitive-brief',userId:'',title:'Competitive Brief Builder',creator:'Jordan Miles',uploaded:'2026-12-18',version:'0.9',shortDescription:'A structured template for preparing a customer-specific competitive brief.',detailDescription:'Helps SAs connect customer priorities to competitive discovery and a concise response plan.',categories:['Competitive','Sales Process'],roles:['Field SA','Specialist SA'],toolFile:'competitive-brief-builder-v0.9.xlsx',infoFile:'',signal:'Missing Info Document',status:'Pending Review',document:{purpose:'',benefits:'',context:'',directions:'',requirements:''},rating:4.1}
 ];
 const reviewQueueItems = [];
 
@@ -120,7 +120,38 @@ function hackathonRankedTools(){return tools.filter(tool=>Array.isArray(tool.hac
 function reviewChecks(item){const doc=item.document||{};return [['Tool Name',Boolean(item.title),item.title],['Tool Version Number',Boolean(item.version),item.version],['Tool Creator(s)',Boolean(item.creator),item.creator],['Tool Short Description',Boolean(item.shortDescription),item.shortDescription],['Tool Detailed Description: Purpose / Benefits',Boolean(item.detailDescription),item.detailDescription],['At Least One Tag',Boolean(item.categories&&item.categories.length),item.categories&&item.categories.length?item.categories.join(', '):''],['Supported Roles',Boolean(item.roles&&item.roles.length),item.roles&&item.roles.length?item.roles.join(', '):''],['Tool File',Boolean(item.toolFile),item.toolFile],['Separate Information Document',Boolean(item.infoFile),item.infoFile],['Information Document — Purpose',Boolean(doc.purpose),doc.purpose],['Information Document — Benefits',Boolean(doc.benefits),doc.benefits],['Information Document — Context',Boolean(doc.context),doc.context],['Information Document — Directions',Boolean(doc.directions),doc.directions],['Information Document — Associated Requirements',Boolean(doc.requirements),doc.requirements]];}
 function renderReviewQueue(){const body=document.getElementById('review-queue-body');const visible=reviewQueueItems.filter(item=>item.status!=='Published');body.innerHTML=visible.map(item=>`<tr data-glean-id="review-queue-${esc(item.id)}"><td>${esc(item.title)}</td><td class="queue-status">${esc(item.status==='Needs Info Sent'?item.status:item.signal)}</td><td><button class="download-link" type="button" data-review="${esc(item.id)}">Review</button></td></tr>`).join('')||'<tr><td colspan="3">No Submissions Awaiting Review.</td></tr>';applyTableState(document.getElementById('review-queue-table'));renderLibraryHealth();}
 function reviewValue(value){return value?esc(value):'<span class="check-miss">Not Provided</span>'; }
-function renderReviewDetails(item){const doc=item.document||{};const details=[['Tool Title',item.title],['Tool Version Number',item.version],['Tool Creator(s)',item.creator],['Uploaded',formatDisplayDate(item.uploaded)],['Tags',(item.categories||[]).join(', ')],['Supported Roles',(item.roles||[]).join(', ')],['Short Description',item.shortDescription],['Detailed Description: Purpose / Benefits',item.detailDescription],['Tool File',item.toolFile],['Separate Information Document',item.infoFile],['Document Purpose',doc.purpose],['Document Benefits',doc.benefits],['Document Context',doc.context],['Directions',doc.directions],['Associated Requirements',doc.requirements]];document.getElementById('review-modal-title').textContent=`Review: ${item.title}`;document.getElementById('review-summary').innerHTML=details.map(([label,value],i)=>`<div class="review-detail-card ${i===6||i===7||i>=10?'full':''}"><span class="review-label">${esc(label)}</span><div class="review-value">${reviewValue(value)}</div></div>`).join('');const checks=reviewChecks(item);document.getElementById('review-checklist-body').innerHTML=checks.map(([label,ok,value])=>`<tr><td>${esc(label)}</td><td>${reviewValue(value)}</td><td class="${ok?'check-pass':'check-miss'}">${ok?'Complete':'Missing'}</td></tr>`).join('');applyTableState(document.getElementById('review-checklist-table'));const missing=checks.filter(([,ok])=>!ok).map(([label])=>label);const submit=document.getElementById('submit-review');submit.disabled=missing.length>0||item.status==='Published';submit.textContent=item.status==='Published'?'PUBLISHED':'SUBMIT';document.getElementById('review-submit-status').textContent=item.status==='Published'?'Published.':missing.length?`Complete the missing requirements before publishing: ${missing.join(', ')}.`:'All listed requirements are present. Submit to publish in this preview.';document.getElementById('needs-info-panel').hidden=true;document.getElementById('review-message').value='';document.getElementById('review-email-status').textContent='';document.getElementById('review-recipient').textContent=`To: ${item.creator} · Work Gmail associated with the uploader profile (not connected in this preview).`; }
+function feedbackReviewSource(item){return readFeedback().find(entry=>entry.id===item.feedbackId)||null;}
+function renderReviewDetails(item){
+  const feedbackDraft=item.source==='feedback';
+  const source=feedbackDraft?feedbackReviewSource(item):null;
+  document.getElementById('review-modal-title').textContent=feedbackDraft?`Review: ${item.title}`:`Review: ${item.title}`;
+  document.getElementById('review-help').textContent=feedbackDraft?'Edit the review comment and choose a rating before publishing.':'Review the submitted details and attachments against the portal requirements before publishing.';
+  document.querySelector('#review-modal .eyebrow').textContent=feedbackDraft?'Admin Review · Feedback Draft':'Admin Review · Sample Submission';
+  const details=feedbackDraft?[['Tool',item.title],['Feedback User',source?`${source.name} · ${source.userId||item.userId}`:item.userId],['Source Feedback',source?source.comment:item.comment],['Feedback Type',source?source.type:''],['Feedback Date',formatDisplayDate(source?source.date:item.uploaded)]]:[['Tool Title',item.title],['Tool Version Number',item.version],['Tool Creator(s)',item.creator],['Uploaded',formatDisplayDate(item.uploaded)],['Tags',(item.categories||[]).join(', ')],['Supported Roles',(item.roles||[]).join(', ')],['Short Description',item.shortDescription],['Detailed Description: Purpose / Benefits',item.detailDescription],['Tool File',item.toolFile],['Separate Information Document',item.infoFile],['Document Purpose',(item.document||{}).purpose],['Document Benefits',(item.document||{}).benefits],['Document Context',(item.document||{}).context],['Directions',(item.document||{}).directions],['Associated Requirements',(item.document||{}).requirements]];
+  document.getElementById('review-summary').innerHTML=details.map(([label,value],i)=>`<div class="review-detail-card ${feedbackDraft||i===6||i===7||i>=10?'full':''}"><span class="review-label">${esc(label)}</span><div class="review-value">${reviewValue(value)}</div></div>`).join('');
+  document.getElementById('feedback-review-editor').hidden=!feedbackDraft;
+  document.getElementById('review-checklist').hidden=feedbackDraft;
+  document.getElementById('needs-info-button').hidden=feedbackDraft;
+  if(feedbackDraft){
+    document.getElementById('feedback-review-comment').value=item.comment||'';
+    document.getElementById('feedback-review-rating').value=item.rating?String(item.rating):'';
+    document.getElementById('submit-review').disabled=item.status==='Published';
+    document.getElementById('submit-review').textContent=item.status==='Published'?'PUBLISHED':'PUBLISH REVIEW';
+    document.getElementById('review-submit-status').textContent=item.status==='Published'?'Published.':'Choose a rating and keep the comment before publishing.';
+  }else{
+    const checks=reviewChecks(item);
+    document.getElementById('review-checklist-body').innerHTML=checks.map(([label,ok,value])=>`<tr><td>${esc(label)}</td><td>${reviewValue(value)}</td><td class="${ok?'check-pass':'check-miss'}">${ok?'Complete':'Missing'}</td></tr>`).join('');
+    applyTableState(document.getElementById('review-checklist-table'));
+    const missing=checks.filter(([,ok])=>!ok).map(([label])=>label);
+    document.getElementById('submit-review').disabled=missing.length>0||item.status==='Published';
+    document.getElementById('submit-review').textContent=item.status==='Published'?'PUBLISHED':'SUBMIT';
+    document.getElementById('review-submit-status').textContent=item.status==='Published'?'Published.':missing.length?`Complete the missing requirements before publishing: ${missing.join(', ')}.`:'All listed requirements are present. Submit to publish in this preview.';
+    document.getElementById('review-recipient').textContent=`To: ${item.creator} · Work Gmail associated with the uploader profile (not connected in this preview).`;
+  }
+  document.getElementById('needs-info-panel').hidden=true;
+  document.getElementById('review-message').value='';
+  document.getElementById('review-email-status').textContent='';
+}
 let activeReviewId=null;let activeReviewTrigger=null;const reviewModal=document.getElementById('review-modal');
 function openReviewModal(id,trigger=null,focus=true){const item=reviewQueueItems.find(candidate=>candidate.id===id);if(!item)return;activeReviewId=id;activeReviewTrigger=trigger;uploadModal.hidden=true;renderReviewDetails(item);reviewModal.hidden=false;document.body.style.overflow='hidden';if(focus)document.getElementById('close-review-modal').focus();}
 function closeReviewModal(restoreFocus=true){reviewModal.hidden=true;if(uploadModal.hidden)document.body.style.overflow='';if(restoreFocus&&activeReviewTrigger&&activeReviewTrigger.isConnected)activeReviewTrigger.focus();}
@@ -220,7 +251,9 @@ async function saveReviewToPortal(item){
 }
 function restoreLocalTools(){const records=readLocalToolRecords();let restored=0;records.forEach(record=>{if(!record||record.localStored!==true||!record.id||!record.title||tools.some(tool=>tool.id===record.id))return;addToolVersionToPreview(record);restored++;});return restored;}
 function renderStoredGitHubMetadata(metadata){if(!metadata)return '';const repo=metadata.repository||{},release=metadata.release||{},readme=metadata.readme||{},target=metadata.target||{};const fields=[['Repository',repo.fullName],['Verification Method',metadata.apiFallbackUsed?'Direct GitHub content (REST API unavailable)':'GitHub REST API'],['Owner Profile',repo.ownerProfileName||metadata.ownerProfileName],['Owner Login',repo.ownerLogin],['Description',repo.description],['Homepage',repo.homepage],['Default Branch',repo.defaultBranch],['Primary Language',repo.language],['License',repo.license],['Stars',repo.stars],['Forks',repo.forks],['Watchers',repo.watchers],['Topics',Array.isArray(repo.topics)?repo.topics.join(', '):''],['Created',repo.createdAt],['Updated',repo.updatedAt],['Linked Item',target.path||target.name],['Linked Item Type',target.type],['GitHub Contributors',(metadata.contributors||[]).join(', ')],['Latest Release Version',release.version],['Release Published',release.publishedAt],['Repository File Count',metadata.treeEntryCount]];const cards=fields.filter(([,value])=>value!==undefined&&value!==null&&String(value).trim()!=='').map(([label,value])=>`<div class="github-metadata-item"><strong>${esc(label)}</strong><span>${esc(Array.isArray(value)?value.join(', '):String(value))}</span></div>`).join('');const releaseBlock=release.text?`<details class="github-metadata-subsection"><summary>Release Text</summary><pre>${esc(release.text)}</pre></details>`:'';const readmeBlock=readme.available&&readme.content?`<details class="github-metadata-subsection"><summary>GitHub README${readme.truncated?' · Preview capped at 30,000 characters':''}</summary><pre>${esc(readme.content)}</pre></details>`:'';return `<div class="field full github-metadata-card"><details class="github-metadata-details"><summary>GitHub Source Metadata <span>Expand</span></summary><div class="github-metadata-content"><div class="github-metadata-grid">${cards}</div>${releaseBlock}${readmeBlock}<p class="github-metadata-source">Source: <a href="${esc(metadata.resolvedUrl||repo.url||'#')}" target="_blank" rel="noopener noreferrer">${esc(metadata.resolvedUrl||repo.url||'GitHub')}</a></p></div></details></div>`;}
-document.getElementById('submit-review').addEventListener('click',()=>{const item=reviewQueueItems.find(candidate=>candidate.id===activeReviewId);if(!item)return;const missing=reviewChecks(item).filter(([,ok])=>!ok).map(([label])=>label);if(missing.length){document.getElementById('review-submit-status').textContent=`Cannot publish until complete: ${missing.join(', ')}.`;return;}item.status='Published';const published={id:`published-${item.id}`,title:item.title,category:item.categories[0],categories:[...item.categories],rating:item.rating,reviews:1,date:item.uploaded,version:item.version,creators:item.creator,description:item.shortDescription,purpose:item.detailDescription,roles:item.roles.join(', '),toolFileName:item.toolFile||'',instructionsFileName:item.infoFile||'',instructions:Boolean(item.infoFile),downloads:0,tags:item.tags||item.categories.map(tagFromCategory),hackathonYears:item.hackathonYears||[],githubUrl:item.githubUrl||'',githubResolved:Boolean(item.githubResolved)};if(!tools.some(tool=>tool.id===published.id)){addToolVersionToPreview(published);}saveReviewToPortal(item).catch(()=>{});saveToolToPortal(published).catch(()=>{});selectedCategory='All TAGS';currentPage=1;renderTagFilters();renderReviewQueue();renderTable();renderLeaders();renderAdminTopTools();renderHackathonCarousel();renderAdminHackathonTools();renderReviewDetails(item);document.getElementById('review-submit-status').textContent=portalStore.connected?'Published and saved to MongoDB.':'Published. MongoDB is not connected.';});
+document.getElementById('feedback-review-comment').addEventListener('input',()=>{const item=reviewQueueItems.find(candidate=>candidate.id===activeReviewId);if(item&&item.source==='feedback')item.comment=document.getElementById('feedback-review-comment').value;});
+document.getElementById('feedback-review-rating').addEventListener('change',()=>{const item=reviewQueueItems.find(candidate=>candidate.id===activeReviewId);if(item&&item.source==='feedback')item.rating=Number(document.getElementById('feedback-review-rating').value)||null;});
+document.getElementById('submit-review').addEventListener('click',async()=>{const item=reviewQueueItems.find(candidate=>candidate.id===activeReviewId);if(!item)return;if(item.source==='feedback'){const comment=document.getElementById('feedback-review-comment').value.trim();const rating=Number(document.getElementById('feedback-review-rating').value);const status=document.getElementById('review-submit-status');if(!comment||!(rating>=1&&rating<=5)){status.textContent='Enter a comment and choose a rating from 1 to 5.';return;}if(!portalStore.connected){status.textContent='MongoDB is not connected.';return;}try{const payload=await portalApi(`/api/reviews/${encodeURIComponent(item.id)}/publish`,{method:'POST',body:JSON.stringify({comment,rating})});Object.assign(item,payload.review);const tool=tools.find(candidate=>candidate.id===payload.tool.id);if(tool){tool.rating=payload.tool.rating;tool.reviews=payload.tool.reviews;}const feedback=readFeedback().find(entry=>entry.id===item.feedbackId);if(feedback)feedback.status='Published';renderReviewDetails(item);renderReviewQueue();renderFeedbackQueue();renderTable();if(activeToolDetailsId===payload.tool.id)renderPublishedReviews(payload.tool);const queueMessage=document.getElementById('feedback-queue-message');if(queueMessage)queueMessage.textContent='Review published.';status.textContent=`Published. ${payload.tool.title} now has ${payload.tool.reviews} review${payload.tool.reviews===1?'':'s'} and a ${Number(payload.tool.rating).toFixed(2)} average.`;}catch(error){status.textContent=error.message;}return;}const missing=reviewChecks(item).filter(([,ok])=>!ok).map(([label])=>label);if(missing.length){document.getElementById('review-submit-status').textContent=`Cannot publish until complete: ${missing.join(', ')}.`;return;}item.status='Published';const published={id:`published-${item.id}`,title:item.title,category:item.categories[0],categories:[...item.categories],rating:item.rating,reviews:1,date:item.uploaded,version:item.version,creators:item.creator,description:item.shortDescription,purpose:item.detailDescription,roles:item.roles.join(', '),toolFileName:item.toolFile||'',instructionsFileName:item.infoFile||'',instructions:Boolean(item.infoFile),downloads:0,tags:item.tags||item.categories.map(tagFromCategory),hackathonYears:item.hackathonYears||[],githubUrl:item.githubUrl||'',githubResolved:Boolean(item.githubResolved)};if(!tools.some(tool=>tool.id===published.id)){addToolVersionToPreview(published);}saveReviewToPortal(item).catch(()=>{});saveToolToPortal(published).catch(()=>{});selectedCategory='All TAGS';currentPage=1;renderTagFilters();renderReviewQueue();renderTable();renderLeaders();renderAdminTopTools();renderHackathonCarousel();renderAdminHackathonTools();renderReviewDetails(item);document.getElementById('review-submit-status').textContent=portalStore.connected?'Published and saved to MongoDB.':'Published. MongoDB is not connected.';});
 
 let activeUsageData=null;
 function startOfDay(date){return new Date(date.getFullYear(),date.getMonth(),date.getDate());}
@@ -539,15 +572,23 @@ document.getElementById('confirm-delete').addEventListener('click',()=>{
 });
 
 document.getElementById('tag-filter-section').addEventListener('click',event=>{const button=event.target.closest('[data-category]');if(!button)return;selectedCategory=button.dataset.category;currentPage=1;renderTagFilters();renderTable();});
+const currentProfile=window.currentProfile||{user:null};
+function hasAdminPermission(user){
+  const permissions=user&&Array.isArray(user.permissions)?user.permissions:[];
+  return permissions.some(permission=>String(permission).toLowerCase()==='admin');
+}
 function setPreviewMode(admin){
+  admin=Boolean(admin)&&hasAdminPermission(currentProfile.user);
   document.body.classList.toggle('admin-preview',admin);
   document.querySelectorAll('[data-mode]').forEach(item=>item.setAttribute('aria-pressed',(item.dataset.mode==='admin')===admin?'true':'false'));
   document.querySelectorAll('[data-admin-only]').forEach(item=>item.hidden=!admin);
   document.querySelectorAll('[data-user-only]').forEach(item=>item.hidden=admin);
+  const toggle=document.getElementById('view-toggle');
+  if(toggle)toggle.hidden=!hasAdminPermission(currentProfile.user);
   if(document.querySelector('table.resizable-table'))requestAnimationFrame(autoFitAllTables);
 }
 document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>setPreviewMode(button.dataset.mode==='admin')));
-setPreviewMode(document.querySelector('[data-mode][aria-pressed=\"true\"]').dataset.mode==='admin');
+setPreviewMode(hasAdminPermission(currentProfile.user)&&document.querySelector('[data-mode="admin"]').getAttribute('aria-pressed')==='true');
 let lastGitHubUrl='';
 let githubLinkResolved=false;
 let githubReadmeRead=false;
@@ -1000,6 +1041,14 @@ const uploadSuccessModal=document.getElementById('upload-success-modal');
 const toolDetailsModal=document.getElementById('tool-details-modal');
 let activeToolDetailsId='';
 let activeToolDetailsTrigger=null;
+function publishedReviewsForTool(toolId){return reviewQueueItems.filter(item=>item.source==='feedback'&&item.status==='Published'&&item.toolId===toolId).sort((a,b)=>String(b.publishedAt||b.updatedAt||'').localeCompare(String(a.publishedAt||a.updatedAt||'')));}
+function renderPublishedReviews(tool){
+  const reviews=publishedReviewsForTool(tool.id);
+  const count=Number(tool.reviews)||reviews.length;
+  const average=Number.isFinite(Number(tool.rating))?Number(tool.rating).toFixed(2):'0.00';
+  document.getElementById('published-reviews-heading').textContent=`Published Reviews · ${average} Average · ${count} Review${count===1?'':'s'}`;
+  document.getElementById('published-reviews-list').innerHTML=reviews.map(review=>{const source=feedbackReviewSource(review);const name=source&&source.name||review.creator||'Reviewer';const date=formatDisplayDate(review.publishedAt||review.updatedAt||(source&&source.date))||'N/A';return `<article class="feedback-item"><span class="feedback-type">${esc(String(review.rating))} Of 5 Stars</span><p>${esc(review.comment||'')}</p><span class="feedback-meta">${esc(name)} · ${esc(date)}</span></article>`;}).join('')||'<p class="feedback-meta">No Published Reviews.</p>';
+}
 function openToolDetails(toolId,trigger=null,focus=true){
   const tool=tools.find(candidate=>candidate.id===toolId);if(!tool)return;
   activeToolDetailsId=tool.id;activeToolDetailsTrigger=trigger;
@@ -1007,7 +1056,7 @@ function openToolDetails(toolId,trigger=null,focus=true){
   const rating=Number.isFinite(Number(tool.rating))?Number(tool.rating).toFixed(2):'N/A';
   const details=[['Uploaded',formatDisplayDate(tool.date)],['Downloads',tool.downloads],['Tool Version Number',tool.version],['Tool File',tool.toolFileName||(toolUsesGitHub(tool)?'GitHub Repository':'Not Provided')],['Tool Creator(s)',tool.creators||tool.owner],['Tags',category],['#TAGS',formatToolTags(tool)||'N/A'],['Tool Short Description',tool.description,true],['Tool Detailed Description: Purpose / Benefits',tool.purpose,true],['Supported Roles',tool.roles],['Instructions Document',tool.instructionsFileName||(tool.instructions?(toolUsesGitHub(tool)?'GitHub README':'Provided'):'Not Provided')],['Hackathons',formatHackathons(tool)||'N/A'],['Average Rating',rating],['Ratings',tool.reviews],['GitHub Repository',tool.githubUrl||'N/A',true]];
   document.getElementById('tool-details-title').textContent=tool.title;
-  resetFeedbackForm();renderToolFeedback(tool.id);
+  resetFeedbackForm();renderToolFeedback(tool.id);renderPublishedReviews(tool);
   document.getElementById('tool-details-grid').innerHTML=details.map(([label,value,full])=>`<div class="field ${full?'full':''}"><label>${esc(label)}</label><div class="tool-detail-value">${esc(value===undefined||value===null||String(value).trim()===''?'N/A':String(value))}</div></div>`).join('')+renderStoredGitHubMetadata(tool.githubMetadata);
   const downloadButton=document.getElementById('tool-details-download');downloadButton.dataset.download=tool.id;downloadButton.hidden=false;
   const parsed=parseGitHubUrl(tool.githubUrl||''),githubLink=document.getElementById('tool-details-github');githubLink.hidden=!(tool.githubResolved&&parsed.valid);githubLink.href=tool.githubResolved&&parsed.valid?parsed.url:'#';githubLink.setAttribute('aria-label',`Open ${tool.title} on GitHub in a new tab`);
@@ -1338,20 +1387,121 @@ function readFeedback(){const list=feedbackCache!==null?feedbackCache:readLocalF
 function writeFeedback(list){feedbackCache=list;try{window.localStorage.setItem(FEEDBACK_KEY,JSON.stringify(list));}catch{}if(!portalStore.connected)return feedbackCache===list;return true;}
 async function persistFeedbackItem(item){if(!portalStore.connected)return writeFeedback(readFeedback());await portalApi('/api/feedback',{method:'POST',body:JSON.stringify(item)});feedbackCache=readFeedback();return true;}
 function feedbackOptions(values,selected,allLabel){return(allLabel?`<option value="">${esc(allLabel)}</option>`:'')+values.map(value=>`<option value="${esc(value)}"${value===selected?' selected':''}>${esc(value)}</option>`).join('');}
-function feedbackCard(item,admin){const rating=item.rating?` · ${Number(item.rating)} Of 5 Stars`:'';return`<article class="feedback-item">${admin?`<strong class="feedback-tool">${esc(item.toolTitle)}</strong>`:''}<span class="feedback-type">${esc(item.type)}${rating}</span><p>${esc(item.comment)}</p><span class="feedback-meta">${esc(item.name)} · ${esc(formatDisplayDate(item.date))}${admin?'':` · Status: ${esc(item.status)}`}</span>${admin?`<label class="feedback-status-label">Status <select data-feedback-status="${esc(item.id)}">${feedbackOptions(FEEDBACK_STATUSES,item.status)}</select></label>`:''}</article>`;}
+function feedbackReviewDraft(feedbackId){return reviewQueueItems.find(item=>item.feedbackId===feedbackId);}
+function feedbackCard(item,admin){const rating=item.rating?` · ${Number(item.rating)} Of 5 Stars`:'';const review=admin?feedbackReviewDraft(item.id):null;const actionLabel=review&&review.status==='Published'?'Review Published':review?'Review Draft Ready':'Create Review';const action=admin?`<button class="download-link" type="button" data-create-review="${esc(item.id)}">${actionLabel}</button>`:'';return`<article class="feedback-item">${admin?`<strong class="feedback-tool">${esc(item.toolTitle)}</strong>`:''}<span class="feedback-type">${esc(item.type)}${rating}</span><p>${esc(item.comment)}</p><span class="feedback-meta">${esc(item.name)} · ${esc(formatDisplayDate(item.date))}${admin?'':` · Status: ${esc(item.status)}`}</span>${admin?`<label class="feedback-status-label">Status <select data-feedback-status="${esc(item.id)}">${feedbackOptions(FEEDBACK_STATUSES,item.status)}</select></label>${action}`:''}</article>`;}
+async function createReviewFromFeedback(feedbackId){
+  const feedback=readFeedback().find(item=>item.id===feedbackId);
+  const message=document.getElementById('feedback-queue-message');
+  if(!feedback){message.textContent='Feedback was not found.';return;}
+  const existing=feedbackReviewDraft(feedbackId);
+  if(existing){message.textContent=existing.status==='Published'?'This feedback has a published review.':'A review draft already exists for this feedback.';if(existing)openReviewModal(existing.id);return;}
+  if(!portalStore.connected){message.textContent='MongoDB is not connected.';return;}
+  const payload=await portalApi(`/api/feedback/${encodeURIComponent(feedbackId)}/review`,{method:'POST',body:'{}'});
+  const review=payload.review;
+  if(review&&!reviewQueueItems.some(item=>item.id===review.id))reviewQueueItems.push(review);
+  renderFeedbackQueue();
+  renderReviewQueue();
+  message.textContent=payload.created?'Review draft created.':'A review draft already exists for this feedback.';
+  if(review)openReviewModal(review.id);
+}
 function renderToolFeedback(toolId){const items=readFeedback().filter(item=>item.toolId===toolId).reverse();document.getElementById('feedback-heading').textContent=`Feedback (${items.length})`;document.getElementById('feedback-list').innerHTML=items.map(item=>feedbackCard(item,false)).join('')||'<p class="feedback-meta">No Feedback Yet. Be The First To Add Some.</p>';}
 function resetFeedbackForm(){document.getElementById('feedback-type').value='';document.getElementById('feedback-rating').value='';document.getElementById('feedback-comment').value='';let name='';try{name=window.localStorage.getItem(FEEDBACK_NAME_KEY)||'';}catch{}document.getElementById('feedback-name').value=name;document.getElementById('feedback-message').textContent='';}
 function renderFeedbackQueue(){const all=readFeedback(),toolSelect=document.getElementById('feedback-filter-tool'),names=new Map(all.map(item=>[item.toolId,item.toolTitle]));let toolFilter=toolSelect.value;if(!names.has(toolFilter))toolFilter='';toolSelect.innerHTML='<option value="">All Tools</option>'+[...names].map(([id,title])=>`<option value="${esc(id)}"${id===toolFilter?' selected':''}>${esc(title)}</option>`).join('');const type=document.getElementById('feedback-filter-type').value,status=document.getElementById('feedback-filter-status').value,shown=all.filter(item=>(!toolFilter||item.toolId===toolFilter)&&(!type||item.type===type)&&(!status||item.status===status)).reverse();document.getElementById('feedback-queue-list').innerHTML=shown.map(item=>feedbackCard(item,true)).join('')||`<p class="feedback-meta">${all.length?'No Feedback Matches These Filters.':'No Feedback Yet.'}</p>`;document.getElementById('queue-tab-feedback').textContent=`Tool Feedback (${all.filter(item=>item.status==='New').length} New)`;renderRecentActivity();}
-async function submitFeedback(){const tool=tools.find(candidate=>candidate.id===activeToolDetailsId);if(!tool)return;const value=id=>document.getElementById(id).value.trim(),type=value('feedback-type'),comment=value('feedback-comment'),name=value('feedback-name'),message=document.getElementById('feedback-message');if(!type||!comment||!name){message.textContent='Choose A Feedback Type, Then Enter A Comment And Your Name.';return;}const list=readFeedback();const item={id:`fb-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,toolId:tool.id,toolTitle:tool.title,type,comment:comment.slice(0,1000),rating:Number(value('feedback-rating'))||null,name,date:new Date().toISOString().slice(0,10),status:'New'};list.push(item);feedbackCache=list;try{if(portalStore.connected){await persistFeedbackItem(item);}else if(!writeFeedback(list)){message.textContent='Could Not Save Feedback. Your Comment Is Still In The Box.';return;}}catch{message.textContent='Could Not Save Feedback To MongoDB. Your Comment Is Still In The Box.';feedbackCache=list.filter(entry=>entry.id!==item.id);return;}try{window.localStorage.setItem(FEEDBACK_NAME_KEY,name);}catch{}resetFeedbackForm();message.textContent=portalStore.connected?'Feedback Saved To MongoDB.':'Could Not Save Feedback To MongoDB.';renderToolFeedback(tool.id);renderFeedbackQueue();}
+async function submitFeedback(){const tool=tools.find(candidate=>candidate.id===activeToolDetailsId);if(!tool)return;const value=id=>document.getElementById(id).value.trim(),type=value('feedback-type'),comment=value('feedback-comment'),name=value('feedback-name'),message=document.getElementById('feedback-message');if(!type||!comment||!name){message.textContent='Choose A Feedback Type, Then Enter A Comment And Your Name.';return;}const list=readFeedback();const item={id:`fb-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,toolId:tool.id,toolTitle:tool.title,userId:currentProfile.user&&currentProfile.user.id||'',type,comment:comment.slice(0,1000),rating:Number(value('feedback-rating'))||null,name,date:new Date().toISOString().slice(0,10),status:'New'};list.push(item);feedbackCache=list;try{if(portalStore.connected){await persistFeedbackItem(item);}else if(!writeFeedback(list)){message.textContent='Could Not Save Feedback. Your Comment Is Still In The Box.';return;}}catch{message.textContent='Could Not Save Feedback To MongoDB. Your Comment Is Still In The Box.';feedbackCache=list.filter(entry=>entry.id!==item.id);return;}try{window.localStorage.setItem(FEEDBACK_NAME_KEY,name);}catch{}resetFeedbackForm();message.textContent=portalStore.connected?'Feedback Saved To MongoDB.':'Could Not Save Feedback To MongoDB.';renderToolFeedback(tool.id);renderFeedbackQueue();}
 function showQueueTab(name){for(const key of['submissions','feedback']){const on=key===name;document.getElementById(`queue-pane-${key}`).hidden=!on;document.getElementById(`queue-tab-${key}`).setAttribute('aria-pressed',on?'true':'false');}}
-function initToolFeedback(){document.getElementById('feedback-type').innerHTML=feedbackOptions(FEEDBACK_TYPES,'','Choose A Type');document.getElementById('feedback-filter-type').innerHTML=feedbackOptions(FEEDBACK_TYPES,'','All Types');document.getElementById('feedback-filter-status').innerHTML=feedbackOptions(FEEDBACK_STATUSES,'','All Statuses');document.getElementById('feedback-submit').addEventListener('click',submitFeedback);for(const key of['submissions','feedback'])document.getElementById(`queue-tab-${key}`).addEventListener('click',()=>showQueueTab(key));for(const key of['tool','type','status'])document.getElementById(`feedback-filter-${key}`).addEventListener('change',renderFeedbackQueue);document.getElementById('feedback-queue-list').addEventListener('change',async event=>{const id=event.target.dataset.feedbackStatus;if(!id)return;const list=readFeedback(),item=list.find(entry=>entry.id===id);if(item&&FEEDBACK_STATUSES.includes(event.target.value)){item.status=event.target.value;feedbackCache=list;let saved=false;try{saved=portalStore.connected?await persistFeedbackItem(item):writeFeedback(list);}catch{saved=false;}document.getElementById('feedback-queue-message').textContent=saved?'Status Saved.':'Could Not Save The Status To MongoDB.';}renderFeedbackQueue();});window.addEventListener('storage',event=>{if(event.key!==FEEDBACK_KEY)return;renderFeedbackQueue();if(activeToolDetailsId)renderToolFeedback(activeToolDetailsId);});renderFeedbackQueue();}
-connectPortalStore().finally(()=>{
+function initToolFeedback(){document.getElementById('feedback-type').innerHTML=feedbackOptions(FEEDBACK_TYPES,'','Choose A Type');document.getElementById('feedback-filter-type').innerHTML=feedbackOptions(FEEDBACK_TYPES,'','All Types');document.getElementById('feedback-filter-status').innerHTML=feedbackOptions(FEEDBACK_STATUSES,'','All Statuses');document.getElementById('feedback-submit').addEventListener('click',submitFeedback);for(const key of['submissions','feedback'])document.getElementById(`queue-tab-${key}`).addEventListener('click',()=>showQueueTab(key));for(const key of['tool','type','status'])document.getElementById(`feedback-filter-${key}`).addEventListener('change',renderFeedbackQueue);document.getElementById('feedback-queue-list').addEventListener('click',async event=>{const button=event.target.closest('[data-create-review]');if(!button)return;try{await createReviewFromFeedback(button.dataset.createReview);}catch(error){document.getElementById('feedback-queue-message').textContent=error.message;}});document.getElementById('feedback-queue-list').addEventListener('change',async event=>{const id=event.target.dataset.feedbackStatus;if(!id)return;const list=readFeedback(),item=list.find(entry=>entry.id===id);if(item&&FEEDBACK_STATUSES.includes(event.target.value)){item.status=event.target.value;feedbackCache=list;let saved=false;try{saved=portalStore.connected?await persistFeedbackItem(item):writeFeedback(list);}catch{saved=false;}document.getElementById('feedback-queue-message').textContent=saved?'Status Saved.':'Could Not Save The Status To MongoDB.';}renderFeedbackQueue();});window.addEventListener('storage',event=>{if(event.key!==FEEDBACK_KEY)return;renderFeedbackQueue();if(activeToolDetailsId)renderToolFeedback(activeToolDetailsId);});renderFeedbackQueue();}
+function profileInitials(name){
+  const parts=String(name||'').trim().split(/\s+/).filter(Boolean);
+  if(!parts.length)return '?';
+  return parts.slice(0,2).map(part=>part[0].toUpperCase()).join('');
+}
+function applyProfile(user){
+  const verified=Boolean(user&&user.status==='verified');
+  currentProfile.user=verified?user:null;
+  document.getElementById('profile-name').textContent=verified?user.name:'Sign in';
+  document.getElementById('profile-initials').textContent=profileInitials(verified&&user.name);
+  document.getElementById('logout-button').hidden=!verified;
+  document.getElementById('login-screen').hidden=verified;
+  setPreviewMode(verified&&hasAdminPermission(user)&&document.querySelector('[data-mode="admin"]').getAttribute('aria-pressed')==='true');
+}
+function setLoginMode(mode){
+  const registering=mode==='register',verifying=mode==='verify';
+  document.getElementById('login-heading').textContent=verifying?'Verify Your Profile':registering?'Create A Profile':'Sign In';
+  document.getElementById('login-copy').textContent=verifying?'Enter the verification code stored for this profile.':registering?'Create a name, email, and password for this portal.':'Use your profile to open the portal.';
+  document.getElementById('login-name').hidden=!registering;
+  document.querySelector('label[for="login-name"]').hidden=!registering;
+  document.getElementById('login-name').required=registering;
+  document.getElementById('login-email').hidden=verifying;
+  document.querySelector('label[for="login-email"]').hidden=verifying;
+  document.getElementById('login-email').required=!verifying;
+  document.getElementById('login-password').hidden=verifying;
+  document.querySelector('label[for="login-password"]').hidden=verifying;
+  document.getElementById('login-password').required=!verifying;
+  document.getElementById('login-code').hidden=!verifying;
+  document.querySelector('label[for="login-code"]').hidden=!verifying;
+  document.getElementById('login-code').required=verifying;
+  document.getElementById('login-submit').textContent=verifying?'Verify':registering?'Create Profile':'Sign In';
+  document.getElementById('login-switch').hidden=verifying;
+  document.getElementById('login-switch').textContent=registering?'Use An Existing Profile':'Create A Profile';
+  document.getElementById('login-password').autocomplete=registering?'new-password':'current-password';
+  document.getElementById('login-form').dataset.mode=verifying?'verify':registering?'register':'login';
+  document.getElementById('login-message').textContent='';
+}
+async function openVerifiedPortal(user){
+  applyProfile(user);
+  document.getElementById('login-password').value='';
+  document.getElementById('login-code').value='';
+  await connectPortalStore();
   restoreLocalTools();
   renderTagFilters();renderReviewQueue();renderTable();renderLeaders();renderAdminTopTools();renderHackathonCarousel();renderAdminHackathonTools();renderFeedbackQueue();
+}
+async function initProfile(){
+  setLoginMode('login');
+  document.getElementById('login-switch').addEventListener('click',()=>setLoginMode(document.getElementById('login-form').dataset.mode==='register'?'login':'register'));
+  document.getElementById('login-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const mode=document.getElementById('login-form').dataset.mode;
+    const message=document.getElementById('login-message');
+    message.textContent='';
+    try{
+      if(mode==='verify'){
+        const payload=await portalApi('/api/verify',{method:'POST',body:JSON.stringify({code:document.getElementById('login-code').value.trim()})});
+        await openVerifiedPortal(payload.user);
+        return;
+      }
+      const payload=await portalApi(mode==='register'?'/api/register':'/api/login',{method:'POST',body:JSON.stringify({name:document.getElementById('login-name').value.trim(),email:document.getElementById('login-email').value.trim(),password:document.getElementById('login-password').value})});
+      document.getElementById('login-password').value='';
+      if(payload.verificationRequired){
+        setLoginMode('verify');
+        message.textContent='Enter the verification code for this profile.';
+        return;
+      }
+      await openVerifiedPortal(payload.user);
+    }catch(error){
+      message.textContent=error.message;
+    }
+  });
+  document.getElementById('logout-button').addEventListener('click',async()=>{
+    await portalApi('/api/logout',{method:'POST',body:'{}'}).catch(()=>{});
+    applyProfile(null);
+  });
+  try{
+    const session=await portalApi('/api/me');
+    applyProfile(session.user);
+  }catch{
+    applyProfile(null);
+  }
+}
+initProfile().finally(()=>{
+  if(!currentProfile.user)return;
+  connectPortalStore().finally(()=>{
+    restoreLocalTools();
+    renderTagFilters();renderReviewQueue();renderTable();renderLeaders();renderAdminTopTools();renderHackathonCarousel();renderAdminHackathonTools();renderFeedbackQueue();
+  });
 });
 renderUsageTimeline(document.getElementById('usage-range').value);
 renderRecentActivity();
-setPreviewMode(document.querySelector('[data-mode][aria-pressed=\"true\"]').dataset.mode==='admin');
+setPreviewMode(hasAdminPermission(currentProfile.user)&&document.querySelector('[data-mode="admin"]').getAttribute('aria-pressed')==='true');
 enableTableColumnResizing();
 enableTableSearchAndSort();
 initToolFeedback();
