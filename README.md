@@ -79,7 +79,9 @@ npm run load-sample
 
 That command upserts the documents in `sample-data/` into the `tools`, `reviews`, `featured`, `usage`, `settings`, and `tags` collections. The page reads `tools`, `reviews`, and `feedback` when it loads the catalog.
 
-The `tags` collection tracks each tag separately from the tools that use it. A tag document has `event` for an event association, `private` for a private tag, and `ownerId` for the owner of a private tag. Public catalog tags leave `ownerId` empty. `sample-data/private-tag.example.json` is a private tag you can review. The sample loader does not insert it.
+The `tags` collection tracks each tag separately from the tools that use it. A tag document has `event` for an event association, `private` for a private tag, and `ownerId` for the owner of a private tag. Public catalog tags leave `ownerId` empty. Each tag also stores `path`, a lowercase version of the label with the hash mark and other punctuation removed. A public event tag opens at the portal address plus that path, for example `http://127.0.0.1:3000/hackathon2026`. That page does not require a sign-in. It lists only current tools with that tag, and anyone can open Tool Details. Feedback on that page is available after a verified sign-in. A private tag, a tag that is not an event, and an unknown path show the same unavailable message. `sample-data/private-tag.example.json` is a private tag you can review. The sample loader does not insert it.
+
+When a tool is submitted, each new tag is added to `tags` as public and not an event. Its `path` is saved from the sanitized label. If the new label contains "hackathon", the page asks whether it is associated with a Hackathon. Yes marks that tag `event: true`. No keeps `event: false`. A tag that already exists is left unchanged.
 
 ## Chat Search
 

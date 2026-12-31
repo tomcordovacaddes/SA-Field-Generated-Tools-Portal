@@ -49,6 +49,24 @@ function cleanId(value) {
   return id;
 }
 
+function tagKey(value) {
+  return String(value || '').replace(/^#+/, '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+function tagLabel(value) {
+  const key = tagKey(value);
+  return key ? `#${key}` : '';
+}
+
+function tagId(value) {
+  const key = tagKey(value);
+  return key ? `tag-${key}`.slice(0, 80) : '';
+}
+
+function tagPath(value) {
+  return tagKey(value);
+}
+
 function withoutMongoId(document) {
   if (!document) return document;
   const { _id, ...record } = document;
@@ -246,13 +264,55 @@ app.post('/api/logout', (request, response, next) => {
 
 app.get('/api/catalog', requireDb, requireUser, async (request, response, next) => {
   try {
-    const [tools, reviews, feedback] = await Promise.all([
+    const [tools, reviews, feedback, tags] = await Promise.all([
       db.collection('tools').find({}, { projection: { _id: 0 } }).toArray(),
       db.collection('reviews').find({}, { projection: { _id: 0 } }).toArray(),
       db.collection('feedback').find({}, { projection: { _id: 0 } }).toArray(),
+      db.collection('tags').find({}, { projection: { _id: 0 } }).toArray(),
     ]);
-    response.json({ tools, reviews, feedback });
+    response.json({ tools, reviews, feedback, tags });
   } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/tags', requireDb, requireUser, async (request, response, next) => {
+  try {
+    const body = request.body || {};
+    const key = tagKey(body.key || body.label);
+    const id = tagId(key);
+    if (!key || !id) {
+      response.status(400).json({ error: 'A tag label is required.' });
+      return;
+    }
+    const existing = await db.collection('tags').findOne({ key }, { projection: { _id: 0 } });
+    if (existing) {
+      response.json({ ok: true, tag: existing, created: false });
+      return;
+    }
+    const label = tagLabel(key);
+    const event = /hackathon/i.test(label) && body.event === true;
+    const record = {
+      id,
+      key,
+      label,
+      path: tagPath(label),
+      event,
+      private: false,
+      ownerId: '',
+      source: 'upload',
+      createdAt: new Date().toISOString(),
+    };
+    await db.collection('tags').insertOne(record);
+    response.status(201).json({ ok: true, tag: record, created: true });
+  } catch (error) {
+    if (error && error.code === 11000) {
+      const existing = await db.collection('tags').findOne({ key: tagKey(request.body && (request.body.key || request.body.label)) }, { projection: { _id: 0 } });
+      if (existing) {
+        response.json({ ok: true, tag: existing, created: false });
+        return;
+      }
+    }
     next(error);
   }
 });
@@ -459,7 +519,46 @@ app.post('/api/chat-search', requireDb, requireUser, async (request, response, n
   }
 });
 
+function publicTool(tool) {
+  const record = withoutMongoId(tool);
+  delete record.embedding;
+  delete record.embeddingTextHash;
+  delete record.embeddingModel;
+  delete record.fullDescription;
+  return record;
+}
+
+app.get('/api/events/:path', requireDb, async (request, response, next) => {
+  try {
+    const path = tagPath(request.params.path);
+    const tag = path && await db.collection('tags').findOne({ path }, { projection: { _id: 0, embedding: 0 } });
+    if (!tag || tag.private || !tag.event) {
+      response.status(404).json({ error: 'This event page is not available.' });
+      return;
+    }
+    const tools = (await db.collection('tools').find({ isOldVersion: { $ne: true } }, { projection: { _id: 0 } }).toArray())
+      .filter(tool => {
+        const values = [...(Array.isArray(tool.tags) ? tool.tags : []), tool.category, ...(Array.isArray(tool.categories) ? tool.categories : [])];
+        return values.some(value => tagKey(value) === tag.key);
+      })
+      .map(publicTool);
+    const toolIds = new Set(tools.map(tool => tool.id));
+    const reviews = (await db.collection('reviews').find({ status: 'Published', source: 'feedback' }, { projection: { _id: 0 } }).toArray())
+      .filter(review => toolIds.has(review.toolId));
+    response.json({
+      tag: { label: tag.label, path: tag.path },
+      tools,
+      reviews,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.get('/', (request, response) => {
+  response.sendFile(pageFile);
+});
+app.get(/^\/(?!api\/|portal\.js$)([A-Za-z0-9_-]+)$/, (request, response) => {
   response.sendFile(pageFile);
 });
 app.use(express.static(publicDir, { index: false }));
@@ -489,6 +588,7 @@ async function connectMongo() {
     db.collection('users').createIndex({ email: 1 }, { unique: true }),
     db.collection('tags').createIndex({ id: 1 }, { unique: true }),
     db.collection('tags').createIndex({ key: 1 }, { unique: true }),
+    db.collection('tags').createIndex({ path: 1 }, { unique: true }),
   ]);
   mongoStatus = 'connected';
   mongoError = '';

@@ -815,6 +815,14 @@ h1 { margin-bottom: 10px; color: var(--white); font: 400 clamp(36px, 4.5vw, 54px
 .chat-search-form textarea { width: 100%; min-height: 74px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; background: var(--ink); color: var(--white); padding: 10px 12px; }
 .chat-search-status, .chat-search-message { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
 .chat-search-message { color: var(--paper); }
+.event-page { margin: 8px 0 28px; }
+html.event-pending .login-screen, html.event-pending main.shell > :not(#event-page):not(header):not(#db-banner) { display: none !important; }
+.event-page-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 16px; }
+.event-page-head h1 { margin: 0; color: var(--white); font-size: 32px; }
+.event-tools { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.event-signin { color: var(--paper); font-size: 14px; }
+.feedback-signin-note { margin: 0; color: var(--muted); }
+@media (max-width: 980px) { .event-tools { grid-template-columns: 1fr; } }
 .search-score { color: var(--green); font-weight: 700; }
 .content-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(280px,.82fr); align-items: stretch; gap: 20px; margin-top: 40px; }
 .panel { min-width: 0; background: var(--ink-2); border: 1px solid var(--line); border-radius: 9px; padding: 17px; }
@@ -1036,6 +1044,9 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
 .duplicate-upload-dialog h2 { margin: 0 0 12px; color: var(--green); font-size: 20px; font-weight: 800; text-transform: uppercase; }
 .duplicate-upload-dialog p { margin: 0; color: var(--paper); font-size: 14px; font-weight: 700; line-height: 1.5; text-transform: uppercase; overflow-wrap: anywhere; }
 .duplicate-upload-dialog .primary { min-width: 88px; margin-top: 20px; }
+.tag-event-overlay { z-index: 1450; }
+.tag-event-actions { display: flex; justify-content: center; gap: 10px; margin-top: 20px; }
+.tag-event-actions .primary, .tag-event-actions .outline { min-width: 88px; }
 @media (max-width: 590px) { .duplicate-upload-dialog { padding: 20px; } }
 .upload-success-dialog { width: min(440px,100%); padding: 24px; background: var(--ink-2); color: var(--paper); border: 1px solid var(--line); border-radius: 12px; text-align: center; }
 .upload-success-dialog h2 { margin: 0 0 10px; color: var(--green); font-size: 22px; text-transform: uppercase; }
@@ -1195,6 +1206,11 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
     <div class="user" data-glean-edit-id="t-91c80b09"><span class="avatar" id="profile-initials">?</span><span class="user-name" id="profile-name">Sign in</span><button class="logout-button" type="button" id="logout-button" hidden="">Sign Out</button></div>
   </header>
   <p class="db-banner" id="db-banner" role="status" aria-live="polite" hidden=""></p>
+  <section class="event-page" id="event-page" hidden="">
+    <div class="event-page-head"><div><p class="eyebrow">Event Tools</p><h1 id="event-title">Event</h1></div><a class="event-signin" id="event-signin" href="/">Sign In</a></div>
+    <p class="chat-search-status" id="event-status" role="status"></p>
+    <div class="event-tools" id="event-tools"></div>
+  </section>
   <div class="modebar" id="view-toggle" data-glean-id="view-toggle" hidden=""><span class="mode-label" data-glean-edit-id="t-98799d1a">Preview View</span><div class="mode-switch" role="group" aria-label="Switch between user and admin preview"><button type="button" data-mode="user" aria-pressed="true">User</button><button type="button" data-mode="admin" aria-pressed="false">Admin</button></div></div>
 
   <section class="intro" data-glean-id="portal-intro">
@@ -1321,7 +1337,7 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
       <div class="modal-head"><div><p class="eyebrow" data-glean-edit-id="t-aa884f2a">Tool Details</p><h2 id="tool-details-title" data-skip-annotation="">Tool Information</h2></div><button class="modal-close" type="button" id="close-tool-details" aria-label="Close Tool Details">×</button></div>
       <div class="upload-grid tool-details-grid" id="tool-details-grid" data-skip-annotation=""></div>
       <section class="published-reviews" aria-labelledby="published-reviews-heading"><h3 id="published-reviews-heading">Published Reviews</h3><div id="published-reviews-list"></div></section>
-      <section class="feedback-section" aria-labelledby="feedback-heading"><h3 id="feedback-heading" data-skip-annotation="">Feedback</h3><div class="feedback-body"><div class="feedback-list" id="feedback-list" data-skip-annotation=""></div><div class="upload-grid feedback-form"><div class="field"><label for="feedback-type">Feedback Type</label><select id="feedback-type" data-skip-annotation=""></select></div><div class="field"><label for="feedback-rating">Rating (Optional)</label><select id="feedback-rating"><option value="">No Rating</option><option value="5">5 Stars</option><option value="4">4 Stars</option><option value="3">3 Stars</option><option value="2">2 Stars</option><option value="1">1 Star</option></select></div><div class="field full"><label for="feedback-comment">Comment</label><textarea id="feedback-comment" maxlength="1000" placeholder="What Do You Like, Dislike, Or Want Added?"></textarea></div><div class="field full"><label for="feedback-name">Your Name</label><input id="feedback-name" type="text" maxlength="80"></div></div><p class="feedback-meta" data-glean-edit-id="t-3fa73397">Saved In This Browser Only. Anyone Using This Browser Can Read It.</p><div class="review-send-row"><button type="button" class="primary" id="feedback-submit">SAVE FEEDBACK</button><span class="status" id="feedback-message" aria-live="polite"></span></div></div></section><div class="tool-details-actions"><button class="primary" type="button" id="tool-details-download" data-download="">DOWNLOAD</button><a class="outline" id="tool-details-github" href="#" target="_blank" rel="noopener noreferrer" hidden="">OPEN GITHUB REPOSITORY ↗</a></div>
+      <section class="feedback-section" aria-labelledby="feedback-heading"><h3 id="feedback-heading" data-skip-annotation="">Feedback</h3><div class="feedback-body"><div class="feedback-list" id="feedback-list" data-skip-annotation=""></div><div class="upload-grid feedback-form"><div class="field"><label for="feedback-type">Feedback Type</label><select id="feedback-type" data-skip-annotation=""></select></div><div class="field"><label for="feedback-rating">Rating (Optional)</label><select id="feedback-rating"><option value="">No Rating</option><option value="5">5 Stars</option><option value="4">4 Stars</option><option value="3">3 Stars</option><option value="2">2 Stars</option><option value="1">1 Star</option></select></div><div class="field full"><label for="feedback-comment">Comment</label><textarea id="feedback-comment" maxlength="1000" placeholder="What Do You Like, Dislike, Or Want Added?"></textarea></div><div class="field full"><label for="feedback-name">Your Name</label><input id="feedback-name" type="text" maxlength="80"></div></div><p class="feedback-meta" id="feedback-storage-note" data-glean-edit-id="t-3fa73397">Saved In This Browser Only. Anyone Using This Browser Can Read It.</p><p class="feedback-signin-note" id="feedback-signin-note" hidden="">Sign in to leave feedback.</p><div class="review-send-row" id="feedback-form-actions"><button type="button" class="primary" id="feedback-submit">SAVE FEEDBACK</button><span class="status" id="feedback-message" aria-live="polite"></span></div></div></section><div class="tool-details-actions"><button class="primary" type="button" id="tool-details-download" data-download="">DOWNLOAD</button><a class="outline" id="tool-details-github" href="#" target="_blank" rel="noopener noreferrer" hidden="">OPEN GITHUB REPOSITORY ↗</a></div>
     </section>
   </div>
 
@@ -1339,6 +1355,14 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
       <h2 id="duplicate-upload-title" data-skip-annotation="">DUPLICATE TOOL VERSION</h2>
       <p id="duplicate-upload-message" data-skip-annotation="">THIS TOOL VERSION HAS ALREADY BEEN UPLOADED.</p>
       <button class="primary" type="button" id="close-duplicate-upload" data-skip-annotation="">OK</button>
+    </section>
+  </div>
+
+  <div class="modal-overlay tag-event-overlay" id="tag-event-modal" hidden="">
+    <section class="duplicate-upload-dialog" role="alertdialog" aria-modal="true" aria-labelledby="tag-event-title" aria-describedby="tag-event-message" tabindex="-1" data-glean-id="tag-event-dialog">
+      <h2 id="tag-event-title">Hackathon Tag</h2>
+      <p id="tag-event-message">Is this tag associated with a Hackathon event?</p>
+      <div class="tag-event-actions"><button class="primary" type="button" id="tag-event-yes">Yes</button><button class="outline" type="button" id="tag-event-no">No</button></div>
     </section>
   </div>
 

@@ -208,11 +208,13 @@ function loadSampleCatalog(reason){
   portalStore.sampleData=true;
   showDatabaseBanner(reason.title,reason.detail);
 }
+const catalogTags=[];
 function applyCatalog(catalog){
   tools.splice(0,tools.length);
   (catalog.tools||[]).forEach(record=>{if(record&&record.id&&record.title)addToolVersionToPreview(record);});
   reviewQueueItems.splice(0,reviewQueueItems.length,...(Array.isArray(catalog.reviews)?catalog.reviews:[]));
   feedbackCache=Array.isArray(catalog.feedback)?catalog.feedback:[];
+  catalogTags.splice(0,catalogTags.length,...(Array.isArray(catalog.tags)?catalog.tags:[]));
   portalStore.sampleData=false;
   hideDatabaseBanner();
 }
@@ -1086,6 +1088,7 @@ const uploadModal=document.getElementById('upload-modal');
 const uploadDialog=uploadModal.querySelector('[role=\"dialog\"]');
 const uploadValidationModal=document.getElementById('upload-validation-modal');
 const duplicateUploadModal=document.getElementById('duplicate-upload-modal');
+const tagEventModal=document.getElementById('tag-event-modal');
 const uploadSuccessModal=document.getElementById('upload-success-modal');
 const toolDetailsModal=document.getElementById('tool-details-modal');
 let activeToolDetailsId='';
@@ -1098,6 +1101,19 @@ function renderPublishedReviews(tool){
   document.getElementById('published-reviews-heading').textContent=`Published Reviews · ${average} Average · ${count} Review${count===1?'':'s'}`;
   document.getElementById('published-reviews-list').innerHTML=reviews.map(review=>{const source=feedbackReviewSource(review);const name=source&&source.name||review.creator||'Reviewer';const date=formatDisplayDate(review.publishedAt||review.updatedAt||(source&&source.date))||'N/A';return `<article class="feedback-item"><span class="feedback-type">${esc(String(review.rating))} Of 5 Stars</span><p>${esc(review.comment||'')}</p><span class="feedback-meta">${esc(name)} · ${esc(date)}</span></article>`;}).join('')||'<p class="feedback-meta">No Published Reviews.</p>';
 }
+function updateFeedbackAccess(){
+  const signedIn=Boolean(currentProfile.user);
+  const form=document.querySelector('#tool-details-modal .feedback-form');
+  const actions=document.getElementById('feedback-form-actions');
+  const note=document.getElementById('feedback-signin-note');
+  if(form)form.hidden=!signedIn;
+  if(actions)actions.hidden=!signedIn;
+  if(note){
+    note.hidden=signedIn;
+    const returnPath=window.location.pathname&&window.location.pathname!=='/'?`?next=${encodeURIComponent(window.location.pathname)}`:'';
+    note.innerHTML=`<a href="/${returnPath}">Sign in to leave feedback.</a>`;
+  }
+}
 function openToolDetails(toolId,trigger=null,focus=true){
   const tool=tools.find(candidate=>candidate.id===toolId)||chatSearchResults.find(candidate=>candidate.id===toolId);if(!tool)return;
   activeToolDetailsId=tool.id;activeToolDetailsTrigger=trigger;
@@ -1105,7 +1121,7 @@ function openToolDetails(toolId,trigger=null,focus=true){
   const rating=Number.isFinite(Number(tool.rating))?Number(tool.rating).toFixed(2):'N/A';
   const details=[['Uploaded',formatDisplayDate(tool.date)],['Downloads',tool.downloads],['Tool Version Number',tool.version],['Tool File',tool.toolFileName||(toolUsesGitHub(tool)?'GitHub Repository':'Not Provided')],['Tool Creator(s)',tool.creators||tool.owner],['Tags',category],['#TAGS',formatToolTags(tool)||'N/A'],['Tool Short Description',tool.description,true],['Tool Detailed Description: Purpose / Benefits',tool.purpose,true],['Supported Roles',tool.roles],['Instructions Document',tool.instructionsFileName||(tool.instructions?(toolUsesGitHub(tool)?'GitHub README':'Provided'):'Not Provided')],['Hackathons',formatHackathons(tool)||'N/A'],['Average Rating',rating],['Ratings',tool.reviews],['GitHub Repository',tool.githubUrl||'N/A',true]];
   document.getElementById('tool-details-title').textContent=tool.title;
-  resetFeedbackForm();renderToolFeedback(tool.id);renderPublishedReviews(tool);
+  resetFeedbackForm();updateFeedbackAccess();renderToolFeedback(tool.id);renderPublishedReviews(tool);
   document.getElementById('tool-details-grid').innerHTML=details.map(([label,value,full])=>`<div class="field ${full?'full':''}"><label>${esc(label)}</label><div class="tool-detail-value">${esc(value===undefined||value===null||String(value).trim()===''?'N/A':String(value))}</div></div>`).join('')+renderStoredGitHubMetadata(tool.githubMetadata);
   const downloadButton=document.getElementById('tool-details-download');downloadButton.dataset.download=tool.id;downloadButton.hidden=false;
   const parsed=parseGitHubUrl(tool.githubUrl||''),githubLink=document.getElementById('tool-details-github');githubLink.hidden=!(tool.githubResolved&&parsed.valid);githubLink.href=tool.githubResolved&&parsed.valid?parsed.url:'#';githubLink.setAttribute('aria-label',`Open ${tool.title} on GitHub in a new tab`);
@@ -1184,6 +1200,41 @@ function checkDuplicateUploadCandidate(force=false){
   return true;
 }
 function openUploadModal(){reviewModal.hidden=true;uploadSuccessModal.hidden=true;uploadModal.hidden=false;document.body.style.overflow='hidden';document.getElementById('upload-title').focus();}
+function knownTagKeys(){
+  const keys=new Set(catalogTags.map(tag=>normalizeTagKey(tag.key||tag.label)));
+  tools.forEach(tool=>normalizeToolTags(tool.tags||tool.category||'').forEach(tag=>keys.add(normalizeTagKey(tag))));
+  return keys;
+}
+function askHackathonEvent(label){
+  return new Promise(resolve=>{
+    const message=document.getElementById('tag-event-message');
+    const yes=document.getElementById('tag-event-yes');
+    const no=document.getElementById('tag-event-no');
+    message.textContent=`Is ${label} associated with a Hackathon event?`;
+    tagEventModal.hidden=false;
+    document.body.style.overflow='hidden';
+    const finish=event=>{
+      yes.removeEventListener('click',finish);
+      no.removeEventListener('click',finish);
+      tagEventModal.hidden=true;
+      document.body.style.overflow=uploadModal.hidden?'':'hidden';
+      resolve(event.currentTarget===yes);
+    };
+    yes.addEventListener('click',finish);
+    no.addEventListener('click',finish);
+    yes.focus();
+  });
+}
+async function registerNewUploadTags(tags){
+  const known=knownTagKeys();
+  const fresh=tags.filter(tag=>!known.has(normalizeTagKey(tag)));
+  for(const tag of fresh){
+    const event=/hackathon/i.test(tag)?await askHackathonEvent(tag):false;
+    if(!portalStore.connected)continue;
+    const payload=await portalApi('/api/tags',{method:'POST',body:JSON.stringify({label:tag,event})});
+    if(payload.tag)catalogTags.push(payload.tag);
+  }
+}
 function closeUploadModal(){uploadSuccessModal.hidden=true;uploadModal.hidden=true;document.body.style.overflow='';uploadTrigger.focus();}
 function openUploadSuccess(focus=true){uploadModal.hidden=false;uploadSuccessModal.hidden=false;document.body.style.overflow='hidden';if(focus)document.getElementById('upload-success-yes').focus();}
 function resetUploadForm(){
@@ -1203,7 +1254,7 @@ document.getElementById('upload-success-no').addEventListener('click',closeUploa
 uploadDialog.addEventListener('click',event=>event.stopPropagation());
 uploadTrigger.addEventListener('click',openUploadModal);
 document.getElementById('close-upload-modal').addEventListener('click',closeUploadModal);
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!toolDetailsModal.hidden)closeToolDetails();else if(event.key==='Escape'&&!uploadSuccessModal.hidden)closeUploadSuccess();else if(event.key==='Escape'&&!duplicateUploadModal.hidden)closeDuplicateUpload();else if(event.key==='Escape'&&!uploadValidationModal.hidden)closeUploadValidation();else if(event.key==='Escape'&&!deleteModal.hidden)closeDeleteModal();else if(event.key==='Escape'&&!reviewModal.hidden)closeReviewModal();else if(event.key==='Escape'&&!uploadModal.hidden)closeUploadModal();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!tagEventModal.hidden){event.preventDefault();}else if(event.key==='Escape'&&!toolDetailsModal.hidden)closeToolDetails();else if(event.key==='Escape'&&!uploadSuccessModal.hidden)closeUploadSuccess();else if(event.key==='Escape'&&!duplicateUploadModal.hidden)closeDuplicateUpload();else if(event.key==='Escape'&&!uploadValidationModal.hidden)closeUploadValidation();else if(event.key==='Escape'&&!deleteModal.hidden)closeDeleteModal();else if(event.key==='Escape'&&!reviewModal.hidden)closeReviewModal();else if(event.key==='Escape'&&!uploadModal.hidden)closeUploadModal();});
 ['upload-title','upload-version','upload-creators','upload-short-description','upload-purpose'].forEach(id=>document.getElementById(id).addEventListener('input',refreshIncompleteHighlights));
 ['upload-title','upload-version'].forEach(id=>document.getElementById(id).addEventListener('input',()=>checkDuplicateUploadCandidate(false)));
 document.getElementById('upload-short-description').addEventListener('input',event=>{document.getElementById('short-description-count').textContent=event.target.value.length;});
@@ -1236,10 +1287,16 @@ document.getElementById('submit-upload').addEventListener('click',async()=>{
   }
   const status=document.getElementById('upload-status');
   if(missing.length){status.textContent='Please review the missing upload requirements.';openUploadValidation(missing);return;}
+  const tags=normalizeToolTags(document.getElementById('upload-tags').value);
+  try{
+    await registerNewUploadTags(tags);
+  }catch(error){
+    status.textContent=error.message;
+    return;
+  }
   const title=document.getElementById('upload-title').value.trim();
   const version=document.getElementById('upload-version').value.trim();
   const normalizedTitle=title.toLowerCase();
-  const tags=normalizeToolTags(document.getElementById('upload-tags').value);
   const prior=tools.find(tool=>String(tool.title||'').trim().toLowerCase()===normalizedTitle);
   const category=prior?.category||categories.find(value=>tags.some(tag=>normalizeTagKey(tag)===normalizeTagKey(value)))||'Technical Guidance';
   const hackathonYears=[...new Set(tags.map(tag=>tag.match(/^#?hackathon(20\d{2})$/i)).filter(Boolean).map(match=>Number(match[1])))];
@@ -1467,6 +1524,7 @@ function profileInitials(name){
 function applyProfile(user){
   const verified=Boolean(user&&user.status==='verified');
   currentProfile.user=verified?user:null;
+  updateFeedbackAccess();
   document.getElementById('profile-name').textContent=verified?user.name:'Sign in';
   document.getElementById('profile-initials').textContent=profileInitials(verified&&user.name);
   document.getElementById('logout-button').hidden=!verified;
@@ -1561,7 +1619,38 @@ async function initProfile(){
     applyProfile(null);
   }
 }
+function eventPagePath(){
+  const parts=window.location.pathname.split('/').filter(Boolean);
+  return parts.length===1&&/^[A-Za-z0-9_-]+$/.test(parts[0])?parts[0]:'';
+}
+if(eventPagePath())document.documentElement.classList.add('event-pending');
+async function loadEventPage(path){
+  document.documentElement.classList.remove('event-pending');
+  document.body.classList.add('event-view');
+  document.querySelectorAll('main.shell > :not(#event-page):not(header):not(#db-banner)').forEach(section=>section.hidden=true);
+  const page=document.getElementById('event-page');
+  const status=document.getElementById('event-status');
+  page.hidden=false;
+  document.getElementById('login-screen').hidden=true;
+  try{
+    const payload=await portalApi(`/api/events/${encodeURIComponent(path)}`);
+    document.getElementById('event-title').textContent=payload.tag.label;
+    document.title=`${payload.tag.label} · SA Field Generated Tools Portal`;
+    tools.splice(0,tools.length,...(payload.tools||[]));
+    reviewQueueItems.splice(0,reviewQueueItems.length,...(payload.reviews||[]));
+    portalStore.connected=true;
+    document.getElementById('event-tools').innerHTML=tools.map(tool=>toolCard(tool)).join('')||'<div class="tool-card">No Tools For This Event.</div>';
+    status.textContent=tools.length?`${tools.length} Tool${tools.length===1?'':'s'}`:'No tools are tagged for this event.';
+    if(currentProfile.user)document.getElementById('event-signin').textContent=currentProfile.user.name;
+  }catch(error){
+    document.getElementById('event-title').textContent='Event';
+    status.textContent=error.message||'This event page is not available.';
+    document.getElementById('event-tools').innerHTML='';
+  }
+}
 initProfile().finally(()=>{
+  const eventPath=eventPagePath();
+  if(eventPath){loadEventPage(eventPath);return;}
   if(!currentProfile.user)return;
   connectPortalStore().finally(()=>{
     restoreLocalTools();
