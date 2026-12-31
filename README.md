@@ -8,7 +8,7 @@ Open the app at `http://127.0.0.1:3000/` after the server is running. The first 
 
 The page has two modes:
 
-- **User mode** shows featured and hackathon tool carousels, plus tool details, downloads, and feedback.
+- **User mode** shows Chat Search, featured and hackathon tool carousels, plus tool details, downloads, and feedback.
 - **Admin mode** shows the library overview, usage chart, review queue, feedback queue, and the full uploaded-tools table.
 
 From the page you can:
@@ -51,6 +51,9 @@ MONGODB_URI=mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/?retryWrites=true&w=
 MONGODB_DB=sa_field_tools
 PORT=3000
 SESSION_SECRET=replace-with-a-long-random-string
+VOYAGE_API_KEY=
+VOYAGE_MODEL=voyage-3-lite
+VOYAGE_DIMENSIONS=512
 ```
 
 `MONGODB_URI` is the connection string. `MONGODB_DB` is the database name. If `MONGODB_DB` is empty, the server uses `sa_field_tools`. `PORT` is optional and defaults to `3000`.
@@ -74,3 +77,17 @@ npm run load-sample
 ```
 
 That command upserts the documents in `sample-data/` into the `tools`, `reviews`, `featured`, `usage`, and `settings` collections. The page reads `tools`, `reviews`, and `feedback` when it loads the catalog.
+
+## Chat Search
+
+Chat Search sits at the top of the User page. A signed-in user describes a scenario. The server embeds that text with Voyage AI, runs Atlas Vector Search on the `tools` collection, and returns the closest current tools with a relevance score. Each tool stores a `fullDescription` made from its title, description, creators, and purpose. That field is the text that gets embedded. The reply is a stock sentence for now. The model call is stubbed in `composeChatResponse` in `server.js`.
+
+Chat Search needs an Atlas cluster in `MONGODB_URI`, a Voyage key, and a vector index. A local MongoDB server cannot run the vector query.
+
+After the catalog is loaded, embed the current tools and create the index:
+
+```bash
+npm run embed-tools
+```
+
+Run that again after catalog changes. A newly uploaded tool is not included until the command runs again. Restart the server after adding `VOYAGE_API_KEY` so search can embed the user's text.

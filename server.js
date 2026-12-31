@@ -7,6 +7,7 @@ const passport = require('passport');
 const LocalStrategy = require('passport-local').Strategy;
 const bcrypt = require('bcryptjs');
 const { MongoClient } = require('mongodb');
+const { VECTOR_INDEX_NAME, embedTexts, toolFullDescription } = require('./lib/embeddings');
 
 dotenv.config({ path: process.env.PORTAL_ENV_FILE || path.join(__dirname, '.env') });
 
@@ -264,7 +265,7 @@ app.post('/api/tools', requireDb, requireUser, async (request, response, next) =
       response.status(400).json({ error: 'A tool id and title are required.' });
       return;
     }
-    const record = { ...tool, id, updatedAt: new Date().toISOString() };
+    const record = { ...tool, id, fullDescription: toolFullDescription(tool), updatedAt: new Date().toISOString() };
     delete record._id;
     await db.collection('tools').updateOne({ id }, { $set: record }, { upsert: true });
     response.json({ ok: true, tool: record });
@@ -415,6 +416,45 @@ app.post('/api/feedback', requireDb, requireUser, async (request, response, next
     await db.collection('feedback').updateOne({ id }, { $set: record }, { upsert: true });
     response.json({ ok: true, feedback: record });
   } catch (error) {
+    next(error);
+  }
+});
+
+function composeChatResponse(query, results) {
+  // LLM entry point. A later model call should turn the query and ranked tools into the reply.
+  return 'These are the most relevant results based on the scenario you described:';
+}
+
+app.post('/api/chat-search', requireDb, requireUser, async (request, response, next) => {
+  try {
+    const query = String(request.body && request.body.query || '').trim();
+    if (!query) {
+      response.status(400).json({ error: 'Describe what you are looking for.' });
+      return;
+    }
+    if (query.length > 1000) {
+      response.status(400).json({ error: 'Keep the search description to 1000 characters.' });
+      return;
+    }
+    const [queryVector] = await embedTexts([query], 'query');
+    const results = await db.collection('tools').aggregate([
+      { $vectorSearch: {
+        index: VECTOR_INDEX_NAME,
+        path: 'embedding',
+        queryVector,
+        numCandidates: 40,
+        limit: 9,
+        filter: { isOldVersion: { $ne: true } },
+      } },
+      { $addFields: { score: { $meta: 'vectorSearchScore' } } },
+      { $project: { _id: 0, embedding: 0, embeddingTextHash: 0, embeddingModel: 0, fullDescription: 0 } },
+    ]).toArray();
+    response.json({ message: composeChatResponse(query, results), results });
+  } catch (error) {
+    if (error.message && /VOYAGE_API_KEY|Voyage|vectorSearch|tools_vector_index/i.test(error.message)) {
+      response.status(503).json({ error: error.message });
+      return;
+    }
     next(error);
   }
 });

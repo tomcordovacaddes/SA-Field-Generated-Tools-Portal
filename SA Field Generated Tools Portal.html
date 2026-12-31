@@ -808,6 +808,13 @@ h1 { margin-bottom: 10px; color: var(--white); font: 400 clamp(36px, 4.5vw, 54px
 .card-owner { color: var(--muted); font-size: 11px; }
 .download-link { border: 0; padding: 0; background: transparent; color: var(--green); font-size: 12px; font-weight: 700; }
 .carousel-count { color: var(--muted); font-size: 11px; text-align: center; margin: 8px 0 0; }
+.chat-search { margin: 8px 0 28px; }
+.chat-search-form { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: end; }
+.chat-search-form label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.chat-search-form textarea { width: 100%; min-height: 74px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; background: var(--ink); color: var(--white); padding: 10px 12px; }
+.chat-search-status, .chat-search-message { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+.chat-search-message { color: var(--paper); }
+.search-score { color: var(--green); font-weight: 700; }
 .content-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(280px,.82fr); align-items: stretch; gap: 20px; margin-top: 40px; }
 .panel { min-width: 0; background: var(--ink-2); border: 1px solid var(--line); border-radius: 9px; padding: 17px; }
 .panel h2 { color: var(--green); font-size: 20px; margin: 0 0 13px; text-transform: uppercase; }
@@ -1192,6 +1199,24 @@ body.admin-preview .table tr.old-version-row td { background: color-mix(in srgb,
   <section class="intro" data-glean-id="portal-intro">
     <div><p class="eyebrow field-tested" data-glean-edit-id="t-374fb9f6">Field-Tested · Team-Shared</p><h1 data-glean-edit-id="t-3f70187f">Find A Better Way To Work.</h1><p class="intro-copy" data-glean-edit-id="t-2a379995">Discover practical tools created by MongoDB field SAs. Browse by job to be done, see what peers recommend, and share your own field-tested workflow.</p></div>
     </section>
+  <section class="chat-search user-only" data-user-only="" data-glean-id="chat-search">
+    <div class="section-head"><h2>Chat Search</h2><p>Describe The Work You Need To Do</p></div>
+    <form class="chat-search-form" id="chat-search-form">
+      <div>
+        <label for="chat-search-query">What are you looking for?</label>
+        <textarea id="chat-search-query" name="query" maxlength="1000" placeholder="Describe the scenario, customer need, or task."></textarea>
+      </div>
+      <button class="primary" type="submit" id="chat-search-submit">Search</button>
+    </form>
+    <p class="chat-search-status" id="chat-search-status" role="status" aria-live="polite"></p>
+    <p class="chat-search-message" id="chat-search-message" hidden=""></p>
+    <div class="carousel" id="chat-search-carousel" hidden="">
+      <button class="arrow" id="chat-search-prev" type="button" aria-label="Show Previous Search Results">‹</button>
+      <div class="carousel-window"><div class="carousel-track" id="chat-search-track" aria-live="polite"></div></div>
+      <button class="arrow" id="chat-search-next" type="button" aria-label="Show Next Search Results">›</button>
+    </div>
+    <p class="carousel-count" id="chat-search-count" hidden=""></p>
+  </section>
   <div class="action-row" data-glean-id="upload-action"><button class="primary" type="button" id="open-upload-modal" aria-haspopup="dialog" aria-controls="upload-modal">＋ Upload A Field Tool</button><button class="primary report-button admin-only" data-admin-only="" hidden="" type="button" id="pdf-report-button" title="Opens the print dialog; choose Save as PDF. The page is set to landscape and margins are set to 0.5 inch.">PDF REPORT</button><button class="primary report-button admin-only" data-admin-only="" hidden="" type="button" id="detailed-report-button">DETAILED REPORT</button></div><p class="report-status admin-only" data-admin-only="" hidden="" id="report-status" aria-live="polite"></p>
 
   <section class="stats admin-only" data-admin-only="" data-glean-id="admin-metrics" aria-label="Admin Overview">
