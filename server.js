@@ -487,6 +487,8 @@ async function connectMongo() {
     db.collection('feedback').createIndex({ toolId: 1 }),
     db.collection('users').createIndex({ id: 1 }, { unique: true }),
     db.collection('users').createIndex({ email: 1 }, { unique: true }),
+    db.collection('tags').createIndex({ id: 1 }, { unique: true }),
+    db.collection('tags').createIndex({ key: 1 }, { unique: true }),
   ]);
   mongoStatus = 'connected';
   mongoError = '';

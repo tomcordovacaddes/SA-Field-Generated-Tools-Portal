@@ -8,7 +8,7 @@ dotenv.config({ path: path.join(__dirname, '.env') });
 const MONGODB_URI = process.env.MONGODB_URI;
 const MONGODB_DB = process.env.MONGODB_DB || 'sa_field_tools';
 const sampleDir = path.join(__dirname, 'sample-data');
-const collections = ['tools', 'reviews', 'featured', 'usage', 'settings'];
+const collections = ['tools', 'reviews', 'featured', 'usage', 'settings', 'tags'];
 
 async function loadCollection(db, name) {
   const file = path.join(sampleDir, `${name}.json`);

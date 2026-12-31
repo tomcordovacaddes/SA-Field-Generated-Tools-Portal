@@ -1,6 +1,6 @@
 # SA Field Generated Tools Portal
 
-The SA Field Generated Tools Portal is a local web app for browsing, uploading, reviewing, and giving feedback on field-generated tools. It is a single-page interface served by a Node.js backend, with MongoDB as the store for tools, review items, and feedback.
+The SA Field Generated Tools Portal is a local web app for browsing, uploading, reviewing, and giving feedback on field-generated tools. It is a single-page interface served by a Node.js backend, with MongoDB as the store for tools, review items, feedback, and tags.
 
 Open the app at `http://127.0.0.1:3000/` after the server is running. The first screen is a sign-in page. Create a profile with a name, email, and password, then sign in. The header shows that profile. Profiles are stored in the `users` collection, and passwords are hashed. A new profile is marked `unverified`, stores a 6-digit verification code, and starts with `permissions: ["user"]`. The User / Admin toggle appears only when `permissions` includes `admin`. Other signed-in users stay on the User view. After a correct email and password, an unverified profile must enter that code. A matching code marks the profile `verified` and opens the portal. A wrong code shows an error and keeps the portal closed. A profile that is already verified skips that screen. Catalog changes require a verified session.
 
@@ -77,7 +77,9 @@ To load the original demo catalog into the configured database:
 npm run load-sample
 ```
 
-That command upserts the documents in `sample-data/` into the `tools`, `reviews`, `featured`, `usage`, and `settings` collections. The page reads `tools`, `reviews`, and `feedback` when it loads the catalog.
+That command upserts the documents in `sample-data/` into the `tools`, `reviews`, `featured`, `usage`, `settings`, and `tags` collections. The page reads `tools`, `reviews`, and `feedback` when it loads the catalog.
+
+The `tags` collection tracks each tag separately from the tools that use it. A tag document has `event` for an event association, `private` for a private tag, and `ownerId` for the owner of a private tag. Public catalog tags leave `ownerId` empty. `sample-data/private-tag.example.json` is a private tag you can review. The sample loader does not insert it.
 
 ## Chat Search
 

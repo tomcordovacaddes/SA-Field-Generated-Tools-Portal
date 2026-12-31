@@ -1,0 +1,182 @@
+[
+  {
+    "id": "tag-api",
+    "key": "api",
+    "label": "#api",
+    "event": false,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-aws-offline-awsamplify-awsappsync",
+    "key": "aws-offline-awsamplify-awsappsync",
+    "label": "#aws-offline-awsamplify-awsappsync",
+    "event": false,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-competitive",
+    "key": "competitive",
+    "label": "#competitive",
+    "event": false,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-cost-planning",
+    "key": "cost-planning",
+    "label": "#cost-planning",
+    "event": false,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-customer-research",
+    "key": "customer-research",
+    "label": "#customer-research",
+    "event": false,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-customer-scenarios",
+    "key": "customer-scenarios",
+    "label": "#customer-scenarios",
+    "event": false,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-demos",
+    "key": "demos",
+    "label": "#demos",
+    "event": false,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-event-ops",
+    "key": "event-ops",
+    "label": "#event-ops",
+    "event": false,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-hackathon2022",
+    "key": "hackathon2022",
+    "label": "#hackathon2022",
+    "event": true,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-hackathon2023",
+    "key": "hackathon2023",
+    "label": "#hackathon2023",
+    "event": true,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-hackathon2024",
+    "key": "hackathon2024",
+    "label": "#hackathon2024",
+    "event": true,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-hackathon2025",
+    "key": "hackathon2025",
+    "label": "#hackathon2025",
+    "event": true,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-hackathon2026",
+    "key": "hackathon2026",
+    "label": "#hackathon2026",
+    "event": true,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-meeting-prep",
+    "key": "meeting-prep",
+    "label": "#meeting-prep",
+    "event": false,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-presentations",
+    "key": "presentations",
+    "label": "#presentations",
+    "event": false,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-quickstart",
+    "key": "quickstart",
+    "label": "#quickstart",
+    "event": false,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-sales-process",
+    "key": "sales-process",
+    "label": "#sales-process",
+    "event": false,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-sample-data",
+    "key": "sample-data",
+    "label": "#sample-data",
+    "event": false,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-technical-guidance",
+    "key": "technical-guidance",
+    "label": "#technical-guidance",
+    "event": false,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  },
+  {
+    "id": "tag-vector-search",
+    "key": "vector-search",
+    "label": "#vector-search",
+    "event": false,
+    "private": false,
+    "ownerId": "",
+    "source": "catalog"
+  }
+]
