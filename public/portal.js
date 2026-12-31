@@ -442,7 +442,27 @@ function esc(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<'
 function toolCard(tool,showHackathon=false){
   const meta=showHackathon?`<p class="hackathon-card-meta">${esc(formatHackathons(tool))} · ${esc(formatToolTags(tool))}</p>`:'';
   const cardId=showHackathon?`hackathon-card-${tool.id}`:`card-${tool.id}`;
-  return `<article class="tool-card" data-glean-id="${esc(cardId)}"><div class="tool-top"><span class="tool-symbol">✦</span><span class="badge">${esc(formatToolTags(tool))}</span></div><h3>${esc(tool.title)}</h3>${meta}<p>${esc(tool.description)}</p><div class="tool-metrics"><span class="stars">★★★★★ ${tool.rating.toFixed(2)}</span><span>${tool.reviews} Ratings</span><span>↓ ${tool.downloads}</span></div><div class="card-bottom"><span class="card-owner">By ${esc(tool.creators || tool.owner)}</span><button class="download-link" type="button" data-download="${esc(tool.id)}">Download ↗</button></div></article>`;
+  const score=Number.isFinite(Number(tool.score))?`<span class="search-score">${(Number(tool.score)*100).toFixed(1)}% Match</span>`:'';
+  return `<article class="tool-card" data-glean-id="${esc(cardId)}"><div class="tool-top"><span class="tool-symbol">✦</span><span class="badge">${esc(formatToolTags(tool))}</span></div><h3>${esc(tool.title)}</h3>${meta}<p>${esc(tool.description)}</p><div class="tool-metrics"><span class="stars">★★★★★ ${Number(tool.rating||0).toFixed(2)}</span><span>${tool.reviews||0} Ratings</span><span>↓ ${tool.downloads||0}</span>${score}</div><div class="card-bottom"><span class="card-owner">By ${esc(tool.creators || tool.owner)}</span><button class="download-link" type="button" data-download="${esc(tool.id)}">Download ↗</button></div></article>`;
+}
+let chatSearchResults=[];
+let chatSearchStart=0;
+function renderChatSearch(){
+  const track=document.getElementById('chat-search-track');
+  const carousel=document.getElementById('chat-search-carousel');
+  const count=document.getElementById('chat-search-count');
+  carousel.hidden=false;
+  count.hidden=false;
+  if(!chatSearchResults.length){
+    track.innerHTML='<div class="tool-card">No Matching Tools.</div>';
+    count.textContent='No Matching Tools';
+    return;
+  }
+  chatSearchStart=((chatSearchStart%chatSearchResults.length)+chatSearchResults.length)%chatSearchResults.length;
+  const visible=carouselWindow(chatSearchResults,chatSearchStart);
+  track.innerHTML=visible.map(toolCard).join('');
+  const last=chatSearchStart+visible.length>chatSearchResults.length?chatSearchResults.length:chatSearchStart+visible.length;
+  count.textContent=`Showing ${chatSearchStart+1}–${last} Of ${chatSearchResults.length}`;
 }
 function renderCarousel(){
   const available=rankedTopTools();
@@ -532,6 +552,27 @@ function renderTable(){
 }
 document.getElementById('usage-range').addEventListener('change',event=>{document.getElementById('usage-range-status').textContent='';renderUsageTimeline(event.target.value);});
 document.getElementById('apply-usage-date-range').addEventListener('click',applyUsageDateRange);
+document.getElementById('chat-search-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const query=document.getElementById('chat-search-query').value.trim();
+  const status=document.getElementById('chat-search-status');
+  const message=document.getElementById('chat-search-message');
+  if(!query){status.textContent='Describe what you are looking for.';return;}
+  status.textContent='Searching tools…';
+  try{
+    const payload=await portalApi('/api/chat-search',{method:'POST',body:JSON.stringify({query})});
+    message.textContent=payload.message||'';
+    message.hidden=!payload.message;
+    chatSearchResults=Array.isArray(payload.results)?payload.results:[];
+    chatSearchStart=0;
+    renderChatSearch();
+    status.textContent='';
+  }catch(error){
+    status.textContent=error.message;
+  }
+});
+document.getElementById('chat-search-prev').addEventListener('click',()=>{if(chatSearchResults.length){chatSearchStart=(chatSearchStart-1+chatSearchResults.length)%chatSearchResults.length;renderChatSearch();}});
+document.getElementById('chat-search-next').addEventListener('click',()=>{if(chatSearchResults.length){chatSearchStart=(chatSearchStart+1)%chatSearchResults.length;renderChatSearch();}});
 document.getElementById('carousel-prev').addEventListener('click',()=>{const count=rankedTopTools().length;if(count){carouselStart=(carouselStart-1+count)%count;renderCarousel();}});
 document.getElementById('carousel-next').addEventListener('click',()=>{const count=rankedTopTools().length;if(count){carouselStart=(carouselStart+1)%count;renderCarousel();}});
 document.getElementById('hackathon-carousel-prev').addEventListener('click',()=>{const count=hackathonRankedTools().length;if(count){hackathonCarouselStart=(hackathonCarouselStart-1+count)%count;renderHackathonCarousel();}});

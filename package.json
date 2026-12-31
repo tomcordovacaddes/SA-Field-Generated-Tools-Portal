@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "load-sample": "node load-sample-data.js"
+    "load-sample": "node load-sample-data.js",
+    "embed-tools": "node scripts/embed-tools.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

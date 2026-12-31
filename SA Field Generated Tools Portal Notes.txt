@@ -280,3 +280,12 @@ Run these in order:
 
 If you proceed through the verify a user loop successfully, but then you log out, it takes you to the Verify your Profile screen instead of the user login screen. Make sure that when you first arrive at that screen, the screen state is set correctly. Also, provide a button the verify screen that goes back to login so that you aren't stuck on that screen if you don't have the code
 
+---
+
+Create a plan to add a Chat Search at the top of the User Page. User will describe what they are looking for, that text will be sent to the node code. Node should call an endpoint to run a vector search against the Tools database in MongoDB. API should return most relevant results from the Vector search. Create a stub entry point to send those results to an LLM for response. For now, create a stock response that says "These are the most relevant results based on the scenario you described: ", then list the most relevant Tools results with their relevance score in a carosel underneath.
+
+-
+
+Let's create a new field called fullDescription that smashes together title, description, creators and purpose into one single field to be vectorized for our relevance search.
+
+VOYAGE_API_KEY=al-A2NxUbG1S65QcV-v2iY6BXxi5kfRLtKhV0JkX7cpzMO
