@@ -37,10 +37,10 @@ The Admin Overview cards, Library Health checks, Usage Over Time chart, and Rece
 
 You need Node.js and a MongoDB deployment. The deployment can be a local MongoDB server or a MongoDB Atlas cluster.
 
-1. Install the dependencies from this folder:
+1. Open a terminal and go to the project folder, then install the dependencies:
 
 ```bash
-cd "/Users/tom.cordovacaddes/Documents/Demos/SA Field Generated Tools Portal"
+cd path-to-SA-Field-Generated-Tools-Portal
 npm install
 ```
 
