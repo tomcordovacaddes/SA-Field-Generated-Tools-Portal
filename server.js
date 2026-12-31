@@ -7,9 +7,9 @@ const passport = require('passport');
 const LocalStrategy = require('passport-local').Strategy;
 const bcrypt = require('bcryptjs');
 const { MongoClient } = require('mongodb');
-const { VECTOR_INDEX_NAME, embedTexts, toolFullDescription } = require('./lib/embeddings');
 
 dotenv.config({ path: process.env.PORTAL_ENV_FILE || path.join(__dirname, '.env') });
+const { VECTOR_INDEX_NAME, embedTexts, toolFullDescription } = require('./lib/embeddings');
 
 const PORT = Number(process.env.PORT) || 3000;
 const MONGODB_URI = String(process.env.MONGODB_URI || '').trim();

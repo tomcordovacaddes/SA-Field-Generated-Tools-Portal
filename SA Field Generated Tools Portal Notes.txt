@@ -332,3 +332,18 @@ This API key cannot access this endpoint. Please verify you are using the correc
 
 Restart the server, then run npm run embed-tools before searching. If .env still sets VOYAGE_MODEL to voyage-3-lite, remove that line or change it to voyage-4-lite.
 
+A:
+I need a demo to show off how RAG works with embeddings displayed and simple results that an Executive can understand
+
+B:
+I need a demo to show how high availability works
+
+C:
+I need a demo to show off Atlas Agent Engine
+
+
+----
+
+Add to the carousel items a way to show the Tool Details page.
+
+
